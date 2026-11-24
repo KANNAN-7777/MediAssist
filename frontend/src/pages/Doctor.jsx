@@ -1,7 +1,7 @@
 import { useState, useContext, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { AppContext } from '../context/AppContext'
-
+import GetDirections from '../components/GetDirections'
 const Doctor = () => {
   const { speciality } = useParams()
 
@@ -608,6 +608,14 @@ const Doctor = () => {
                       </div>
 
                     </div>
+                    <div className="mt-4 border-t border-[#edf3f4] pt-3">
+
+  <GetDirections
+    address={item.address}
+    variant="compact"
+  />
+
+</div>
 
                     <div className="mt-4 flex items-center justify-between border-t border-[#edf3f4] pt-3">
 

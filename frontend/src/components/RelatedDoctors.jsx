@@ -1,7 +1,7 @@
 import React, { useState, useContext, useEffect } from 'react'
 import { AppContext } from '../context/AppContext'
 import { useNavigate } from 'react-router-dom'
-
+import GetDirections from './GetDirections'
 const RelatedDoctors = ({ speciality, docId }) => {
   const { doctors } = useContext(AppContext)
   const navigate = useNavigate()
@@ -217,6 +217,16 @@ const RelatedDoctors = ({ speciality, docId }) => {
                   </div>
 
                 </div>
+                {/* Clinic navigation */}
+
+<div className="mt-4">
+
+  <GetDirections
+    address={item.address}
+    variant="compact"
+  />
+
+</div>
 
                 {/* Doctor metadata */}
                 <div className="mt-3 grid grid-cols-2 gap-2">

@@ -1,25 +1,46 @@
 import express from 'express'
 
 import {
+
   addDoctor,
+
   loginAdmin,
+
   allDoctors,
+
   appointmentsAdmin,
+
   cancelAppointmentAdmin,
+
   adminDashboard
+
 } from '../controllers/adminControler.js'
 
 import {
+
   changeAvailable
+
 } from '../controllers/doctorController.js'
 
+import {
+
+  getRefundRequests,
+
+  approveRefund,
+
+  syncRefund
+
+} from '../controllers/refundController.js'
+
 import upload from '../middlewares/multer.js'
+
 import authAdmin from '../middlewares/authAdmin.js'
 
 const adminRouter = express.Router()
 
 
 // Admin login
+
 adminRouter.post(
   '/login',
   loginAdmin
@@ -27,15 +48,17 @@ adminRouter.post(
 
 
 // Add doctor
+
 adminRouter.post(
   '/add-doctor',
-  upload.single('image'),
   authAdmin,
+  upload.single('image'),
   addDoctor
 )
 
 
 // Get all doctors
+
 adminRouter.post(
   '/all-doctors',
   authAdmin,
@@ -44,6 +67,7 @@ adminRouter.post(
 
 
 // Change doctor availability
+
 adminRouter.post(
   '/change-availability',
   authAdmin,
@@ -52,6 +76,7 @@ adminRouter.post(
 
 
 // Get all appointments
+
 adminRouter.get(
   '/appointments',
   authAdmin,
@@ -60,6 +85,7 @@ adminRouter.get(
 
 
 // Cancel appointment
+
 adminRouter.post(
   '/cancel-appointment',
   authAdmin,
@@ -68,10 +94,38 @@ adminRouter.post(
 
 
 // Admin dashboard
+
 adminRouter.get(
   '/dashboard',
   authAdmin,
   adminDashboard
+)
+
+
+// Get refund requests
+
+adminRouter.get(
+  '/refunds',
+  authAdmin,
+  getRefundRequests
+)
+
+
+// Approve refund
+
+adminRouter.post(
+  '/approve-refund',
+  authAdmin,
+  approveRefund
+)
+
+
+// Synchronize refund status
+
+adminRouter.post(
+  '/sync-refund',
+  authAdmin,
+  syncRefund
 )
 
 

@@ -13,61 +13,77 @@ const Sidebar = () => {
 
   const [mobileOpen, setMobileOpen] = useState(false)
 
+const adminLinks = [
+  {
+    to: '/admin-dashboard',
+    icon: assets.home_icon,
+    label: 'Dashboard',
+    description: 'Overview',
+  },
+  {
+    to: '/all-appointments',
+    icon: assets.appointment_icon,
+    label: 'Appointments',
+    description: 'Manage bookings',
+  },
+  {
+    to: '/live-queue',
+    icon: assets.appointment_icon,
+    label: 'Live Queue',
+    description: 'Smart token management',
+  },
+  {
+    to: '/refund-requests',
+    icon: assets.appointment_icon,
+    label: 'Refund Requests',
+    description: 'Manage patient refunds',
+  },
+  {
+    to: '/add-doctor',
+    icon: assets.add_icon,
+    label: 'Add Doctor',
+    description: 'Create profile',
+  },
+  {
+    to: '/doctor-list',
+    icon: assets.people_icon,
+    label: 'Doctor List',
+    description: 'Manage doctors',
+  },
+]
 
-  const adminLinks = [
-    {
-      to: '/admin-dashboard',
-      icon: assets.home_icon,
-      label: 'Dashboard',
-      description: 'Overview',
-    },
-    {
-      to: '/all-appointments',
-      icon: assets.appointment_icon,
-      label: 'Appointments',
-      description: 'Manage bookings',
-    },
-    {
-      to: '/add-doctor',
-      icon: assets.add_icon,
-      label: 'Add Doctor',
-      description: 'Create profile',
-    },
-    {
-      to: '/doctor-list',
-      icon: assets.people_icon,
-      label: 'Doctor List',
-      description: 'Manage doctors',
-    },
-  ]
-
-
-  const doctorLinks = [
-    {
-      to: '/doctor-dashboard',
-      icon: assets.home_icon,
-      label: 'Dashboard',
-      description: 'Overview',
-    },
-    {
-      to: '/doctor-appointments',
-      icon: assets.appointment_icon,
-      label: 'Appointments',
-      description: 'Patient bookings',
-    },
-    {
-      to: '/patient-history',
-      icon: assets.people_icon,
-      label: 'Patient History',
-      description: 'Previous visits',
-    },
-    {
-      to: '/doctor-profile',
-      icon: assets.people_icon,
-      label: 'Profile',
-      description: 'Your details',
-    },
-  ]
+ const doctorLinks = [
+  {
+    to: '/doctor-dashboard',
+    icon: assets.home_icon,
+    label: 'Dashboard',
+    description: 'Overview',
+  },
+  {
+    to: '/doctor-appointments',
+    icon: assets.appointment_icon,
+    label: 'Appointments',
+    description: 'Patient bookings',
+  },
+  {
+    to: '/doctor-live-queue',
+    icon: assets.appointment_icon,
+    label: 'Live Queue',
+    description: 'Monitor consultations',
+  },
+  {
+    to: '/patient-history',
+    icon: assets.people_icon,
+    label: 'Patient History',
+    description: 'Previous visits',
+  },
+  {
+    to: '/doctor-profile',
+    icon: assets.people_icon,
+    label: 'Profile',
+    description: 'Your details',
+  },
+]
 
 
   const isAdmin = !!aToken

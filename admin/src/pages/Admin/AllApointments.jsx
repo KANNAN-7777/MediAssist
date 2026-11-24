@@ -13,10 +13,25 @@ const AllApointments = () => {
   const { calculateAge } = useContext(AppContext)
 
   useEffect(() => {
-    if (aToken) {
-      getAllAppointments()
+
+  if (!aToken) return
+
+  getAllAppointments()
+
+  const interval = setInterval(() => {
+
+    if (!document.hidden) {
+
+      getAllAppointments(true)
+
     }
-  }, [aToken])
+
+  }, 10000)
+
+  return () => clearInterval(interval)
+
+}, [aToken])
+
 
   const formatDate = (date) => {
     const d = new Date(date)
@@ -78,42 +93,108 @@ const AllApointments = () => {
       </span>
     )
   }
+const getStatus = (item) => {
 
-  const getStatus = (item) => {
-    if (item.cancelled) {
-      return (
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span className="inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full border border-[#f2d8dc] bg-[#fff2f4] px-3 py-1.5 text-xs font-bold text-[#d95d68]">
-            <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[#e65d67]" />
-            Cancelled
-          </span>
+  if (item.cancelled) {
 
-          {item.refund === true && (
-            <span className="inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full border border-[#d7edf0] bg-[#e9f9fb] px-3 py-1.5 text-xs font-bold text-[#087f91]">
-              Refund
-            </span>
-          )}
-        </div>
-      )
+    const refundStatuses = {
+
+      initiated: {
+
+        label: 'Refund Initiated',
+
+        color: 'bg-[#fff7e7] text-[#b77916] border-[#f4dfb4]'
+
+      },
+
+      processing: {
+
+        label: 'Refund Processing',
+
+        color: 'bg-[#e8f8fa] text-[#087f91] border-[#dceff2]'
+
+      },
+
+      processed: {
+
+        label: 'Refund Successful',
+
+        color: 'bg-[#eaf9f3] text-[#13845e] border-[#ccefe0]'
+
+      },
+
+      failed: {
+
+        label: 'Refund Failed',
+
+        color: 'bg-red-50 text-red-600 border-red-200'
+
+      },
+
+      review_required: {
+
+        label: 'Refund Under Review',
+
+        color: 'bg-orange-50 text-orange-600 border-orange-200'
+
+      }
+
     }
 
-    if (item.isCompleted) {
-      return (
-        <span className="mt-2 inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full border border-[#e1e8ea] bg-[#f3f5f6] px-3 py-1.5 text-xs font-bold text-[#65777d]">
-          <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[#7f9297]" />
-          Completed
-        </span>
-      )
-    }
+    const refund = refundStatuses[item.refundStatus]
 
     return (
-      <span className="mt-2 inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full border border-[#d7edf0] bg-[#e9f9fb] px-3 py-1.5 text-xs font-bold text-[#087f91]">
-        <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[#19b7c8]" />
-        Upcoming
-      </span>
+
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+
+        <span className="inline-flex rounded-full border border-[#f2d8dc] bg-[#fff2f4] px-3 py-1.5 text-xs font-bold text-[#d95d68]">
+
+          Cancelled
+
+        </span>
+
+        {refund && (
+
+          <span className={`inline-flex rounded-full border px-3 py-1.5 text-xs font-bold ${refund.color}`}>
+
+            {refund.label}
+
+          </span>
+
+        )}
+
+      </div>
+
     )
+
   }
 
+  if (item.isCompleted) {
+
+    return (
+
+      <span className="mt-2 inline-flex rounded-full border border-[#e1e8ea] bg-[#f3f5f6] px-3 py-1.5 text-xs font-bold text-[#65777d]">
+
+        Completed
+
+      </span>
+
+    )
+
+  }
+
+  return (
+
+    <span className="mt-2 inline-flex rounded-full border border-[#d7edf0] bg-[#e9f9fb] px-3 py-1.5 text-xs font-bold text-[#087f91]">
+
+      Upcoming
+
+    </span>
+
+  )
+
+}
+  
   const totalAppointments = appointments.length
 
   const cancelledAppointments = appointments.filter(

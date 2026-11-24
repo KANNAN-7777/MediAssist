@@ -18,17 +18,112 @@ const AddDoctor = () => {
   const [address1, setAddress1] = useState('')
   const [address2, setAddress2] = useState('')
 
+  const [latitude, setLatitude] = useState('')
+const [longitude, setLongitude] = useState('')
+
   const { backendUrl, aToken } = useContext(AdminContext)
 
-  const onSubmitHandler = async (event) => {
+  const hasValidCoordinates =
+
+  latitude.trim() !== '' &&
+  longitude.trim() !== '' &&
+  Number.isFinite(Number(latitude)) &&
+  Number.isFinite(Number(longitude)) &&
+  Math.abs(Number(latitude)) <= 90 &&
+  Math.abs(Number(longitude)) <= 180
+
+
+const previewClinicLocation = () => {
+
+  const hasCoordinateInput =
+    latitude.trim() !== '' ||
+    longitude.trim() !== ''
+
+  if (hasCoordinateInput && !hasValidCoordinates) {
+
+    toast.error('Please enter valid latitude and longitude')
+
+    return
+
+  }
+
+  const destination = hasValidCoordinates
+
+    ? `${Number(latitude)},${Number(longitude)}`
+
+    : [address1, address2]
+        .filter(value => value.trim())
+        .join(', ')
+
+  if (!destination) {
+
+    toast.error('Please enter the clinic address')
+
+    return
+
+  }
+
+  const url =
+    'https://www.google.com/maps/search/?api=1' +
+    '&query=' +
+    encodeURIComponent(destination)
+
+  window.open(
+    url,
+    '_blank',
+    'noopener,noreferrer'
+  )
+
+}
+
+const onSubmitHandler = async (event) => {
+
   event.preventDefault()
 
-  alert('Submit button clicked')
-
   try {
+
     if (!docImg) {
-      alert('Image not selected')
+
+      toast.error('Please upload a doctor profile picture')
+
       return
+
+    }
+
+    if (!address1.trim() || !address2.trim()) {
+
+      toast.error('Please enter the complete clinic address')
+
+      return
+
+    }
+
+    const hasCoordinateInput =
+      latitude.trim() !== '' ||
+      longitude.trim() !== ''
+
+    if (hasCoordinateInput && !hasValidCoordinates) {
+
+      toast.error('Please enter valid clinic coordinates')
+
+      return
+
+    }
+
+    const clinicAddress = {
+
+      line1: address1.trim(),
+
+      line2: address2.trim()
+
+    }
+
+    if (hasValidCoordinates) {
+
+      clinicAddress.latitude = Number(latitude)
+
+      clinicAddress.longitude = Number(longitude)
+
     }
 
     const formData = new FormData()
@@ -45,30 +140,24 @@ const AddDoctor = () => {
 
     formData.append(
       'address',
-      JSON.stringify({
-        line1: address1,
-        line2: address2
-      })
+      JSON.stringify(clinicAddress)
     )
 
-    alert('Sending request to backend...')
-
     const { data } = await axios.post(
+
       backendUrl + '/api/admin/add-doctor',
+
       formData,
+
       {
         headers: {
           atoken: aToken
         }
       }
-    )
 
-    alert(
-      `Backend response received:\nSuccess: ${data.success}\nMessage: ${data.message || 'No message'}`
     )
 
     if (data.success) {
-      alert('Doctor added successfully')
 
       toast.success(
         data.message || 'Doctor added successfully'
@@ -85,29 +174,27 @@ const AddDoctor = () => {
       setDegree('')
       setAddress1('')
       setAddress2('')
+      setLatitude('')
+      setLongitude('')
+
     } else {
-      alert(data.message || 'Failed to add doctor')
 
       toast.error(
         data.message || 'Failed to add doctor'
       )
+
     }
 
   } catch (error) {
-    console.log('ADD DOCTOR ERROR:', error)
-    console.log('RESPONSE:', error.response?.data)
-
-    alert(
-      error.response?.data?.message ||
-      error.message ||
-      'Something went wrong'
-    )
 
     toast.error(
       error.response?.data?.message ||
-      'Something went wrong'
+      error.message ||
+      'Unable to add doctor'
     )
+
   }
+
 }
   
   return (
@@ -474,35 +561,249 @@ const AddDoctor = () => {
 
                   </div>
 
-                  <div className="min-w-0 lg:col-span-2">
+                  {/* CLINIC ADDRESS AND NAVIGATION */}
 
-                    <label className="mb-2 block text-[11px] font-bold text-[#082b3a]">
-                      Address
-                    </label>
+<div className="min-w-0 lg:col-span-2">
 
-                    <div className="grid gap-3 sm:grid-cols-2">
+  <div className="mb-3">
 
-                      <input
-                        value={address1}
-                        onChange={(e) => setAddress1(e.target.value)}
-                        type="text"
-                        placeholder="Address line 1"
-                        required
-                        className="h-11 w-full min-w-0 rounded-xl border border-[#dcebed] bg-[#fbfdfe] px-3.5 text-sm text-[#082b3a] outline-none transition-all duration-300 placeholder:text-[#a5b4b8] focus:border-[#19b7c8] focus:bg-white focus:ring-4 focus:ring-[#19b7c8]/10"
-                      />
+    <label className="block text-xs font-bold text-[#082b3a]">
+      Clinic Address
+    </label>
 
-                      <input
-                        value={address2}
-                        onChange={(e) => setAddress2(e.target.value)}
-                        type="text"
-                        placeholder="Address line 2"
-                        required
-                        className="h-11 w-full min-w-0 rounded-xl border border-[#dcebed] bg-[#fbfdfe] px-3.5 text-sm text-[#082b3a] outline-none transition-all duration-300 placeholder:text-[#a5b4b8] focus:border-[#19b7c8] focus:bg-white focus:ring-4 focus:ring-[#19b7c8]/10"
-                      />
+    <p className="mt-1 text-[11px] text-[#7c9096]">
+      Enter the doctor's actual consultation location.
+    </p>
 
-                    </div>
+  </div>
 
-                  </div>
+  {/* Address Inputs */}
+
+  <div className="grid gap-3 sm:grid-cols-2">
+
+    <input
+      value={address1}
+      onChange={e => setAddress1(e.target.value)}
+      type="text"
+      placeholder="Hospital name and street"
+      required
+      className="h-11 w-full rounded-xl border border-[#dcebed] bg-[#fbfdfe] px-3.5 text-sm text-[#082b3a] outline-none transition-all duration-300 focus:border-[#19b7c8] focus:ring-4 focus:ring-[#19b7c8]/10"
+    />
+
+    <input
+      value={address2}
+      onChange={e => setAddress2(e.target.value)}
+      type="text"
+      placeholder="City, State, PIN code"
+      required
+      className="h-11 w-full rounded-xl border border-[#dcebed] bg-[#fbfdfe] px-3.5 text-sm text-[#082b3a] outline-none transition-all duration-300 focus:border-[#19b7c8] focus:ring-4 focus:ring-[#19b7c8]/10"
+    />
+
+  </div>
+
+
+  {/* PREMIUM LOCATION CARD */}
+
+  <div className="mt-5 overflow-hidden rounded-[24px] border border-[#dceff2] bg-white shadow-[0_10px_30px_rgba(8,127,145,0.07)]">
+
+    {/* Header */}
+
+    <div className="relative overflow-hidden bg-gradient-to-br from-[#062b3a] via-[#056071] to-[#087f91] p-5">
+
+      <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#19b7c8]/20 blur-2xl" />
+
+      <div className="relative flex items-center gap-3">
+
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-[#6ee7f2] backdrop-blur-xl">
+
+          <svg
+            className="h-6 w-6"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+          >
+
+            <path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1116 0Z" />
+
+            <circle cx="12" cy="10" r="2.5" />
+
+          </svg>
+
+        </div>
+
+        <div>
+
+          <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#9ce6ed]">
+            Smart Navigation
+          </p>
+
+          <h3 className="mt-1 text-base font-bold text-white">
+            Exact Clinic Location
+          </h3>
+
+          <p className="mt-1 text-[11px] text-white/75">
+            Help patients reach the right destination.
+          </p>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+    {/* Location Form */}
+
+    <div className="space-y-4 p-5">
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+        {/* Latitude */}
+
+        <div>
+
+          <label
+            htmlFor="clinic-latitude"
+            className="mb-2 block text-xs font-bold text-[#082b3a]"
+          >
+            Latitude
+          </label>
+
+          <input
+            id="clinic-latitude"
+            type="number"
+            step="any"
+            min="-90"
+            max="90"
+            value={latitude}
+            onChange={e => setLatitude(e.target.value)}
+            placeholder="e.g. 13.0827"
+            className="h-11 w-full rounded-xl border border-[#dcebed] bg-[#f8fcfd] px-3.5 text-sm text-[#082b3a] outline-none transition-all duration-300 focus:border-[#19b7c8] focus:bg-white focus:ring-4 focus:ring-[#19b7c8]/10"
+          />
+
+        </div>
+
+
+        {/* Longitude */}
+
+        <div>
+
+          <label
+            htmlFor="clinic-longitude"
+            className="mb-2 block text-xs font-bold text-[#082b3a]"
+          >
+            Longitude
+          </label>
+
+          <input
+            id="clinic-longitude"
+            type="number"
+            step="any"
+            min="-180"
+            max="180"
+            value={longitude}
+            onChange={e => setLongitude(e.target.value)}
+            placeholder="e.g. 80.2707"
+            className="h-11 w-full rounded-xl border border-[#dcebed] bg-[#f8fcfd] px-3.5 text-sm text-[#082b3a] outline-none transition-all duration-300 focus:border-[#19b7c8] focus:bg-white focus:ring-4 focus:ring-[#19b7c8]/10"
+          />
+
+        </div>
+
+      </div>
+
+
+      {/* Location Status */}
+
+      <div className={`flex items-center gap-3 rounded-xl border p-3 ${
+        hasValidCoordinates
+          ? 'border-[#ccefe0] bg-[#eaf9f3]'
+          : 'border-[#f4dfb4] bg-[#fff9ed]'
+      }`}>
+
+        <span className={`h-2 w-2 shrink-0 rounded-full ${
+          hasValidCoordinates
+            ? 'bg-[#18a875]'
+            : 'bg-[#e5a93d]'
+        }`} />
+
+        <div>
+
+          <p className={`text-xs font-bold ${
+            hasValidCoordinates
+              ? 'text-[#13845e]'
+              : 'text-[#b77916]'
+          }`}>
+
+            {hasValidCoordinates
+              ? 'Valid Coordinates Entered'
+              : 'GPS Coordinates Optional'}
+
+          </p>
+
+          <p className="mt-1 text-[10px] text-[#6c8188]">
+
+            {hasValidCoordinates
+              ? 'Preview the location before saving.'
+              : 'The clinic address will be used if coordinates are not provided.'}
+
+          </p>
+
+        </div>
+
+      </div>
+
+
+      {/* Preview Button */}
+
+      <button
+        type="button"
+        onClick={previewClinicLocation}
+        className="group flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-[#056071] to-[#087f91] px-5 py-3 text-xs font-bold text-white shadow-[0_8px_22px_rgba(8,127,145,0.20)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl"
+      >
+
+        <svg
+          className="h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        >
+          <path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1116 0Z" />
+          <circle cx="12" cy="10" r="2.5" />
+        </svg>
+
+        Preview Clinic Location
+
+        <svg
+          className="ml-auto h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        >
+          <path d="M7 17L17 7M7 7h10v10" />
+        </svg>
+
+      </button>
+
+
+      {/* Google Maps Link */}
+
+      <a
+        href="https://www.google.com/maps"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="block text-center text-[11px] font-semibold text-[#087f91] hover:underline"
+      >
+        Find clinic coordinates on Google Maps ↗
+      </a>
+
+    </div>
+
+  </div>
+
+</div>
 
                 </div>
 
