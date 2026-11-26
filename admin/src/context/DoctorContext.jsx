@@ -5,8 +5,9 @@ export const DoctorContext = createContext()
 
 const DoctorContextProvider = (props) => {
 
-  const backendUrl = import.meta.env.VITE_BACKEND_URL
-
+ const backendUrl = (
+  import.meta.env.VITE_BACKEND_URL || ''
+).replace(/\/+$/, '')
   const [dToken, setDToken] = useState(
     localStorage.getItem('dToken') || ''
   )
@@ -46,36 +47,64 @@ const DoctorContextProvider = (props) => {
 
   }
 
+const getDoctorProfile = async () => {
 
-  const getDoctorProfile = async () => {
+  try {
 
-    try {
+    if (!dToken) {
 
-      if (!dToken) return
-
-      const { data } = await axios.get(
-        backendUrl + '/api/doctor/profile',
-        {
-          headers: {
-            dtoken: dToken
-          }
-        }
-      )
-
-      if (data.success) {
-        setDoctorData(data.doctor)
+      return {
+        success: false,
+        message: 'Doctor is not logged in'
       }
-
-    } catch (error) {
-
-      console.log(
-        'GET DOCTOR PROFILE ERROR:',
-        error.response?.data || error.message
-      )
 
     }
 
+    const { data } = await axios.get(
+
+      backendUrl + '/api/doctor/profile',
+
+      {
+        headers: {
+          dtoken: dToken
+        },
+
+        timeout: 15000
+      }
+
+    )
+
+    if (data.success && data.doctor) {
+
+      setDoctorData(data.doctor)
+
+      return data
+
+    }
+
+    return {
+      success: false,
+      message: data.message || 'Unable to load doctor profile'
+    }
+
+  } catch (error) {
+
+    console.log(
+      'GET DOCTOR PROFILE ERROR:',
+      error.response?.data || error.message
+    )
+
+    return {
+      success: false,
+
+      message:
+        error.response?.data?.message ||
+        error.message
+    }
+
   }
+
+}
 
 
   const changeAvailability = async () => {

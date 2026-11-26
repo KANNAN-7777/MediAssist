@@ -3,6 +3,7 @@ import { AppContext } from '../context/AppContext'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 import { useNavigate } from 'react-router-dom'
+import { assets } from '../assets/assets'
 
 const Login = () => {
   const { backendUrl, token, setToken } = useContext(AppContext)
@@ -109,14 +110,12 @@ const Login = () => {
 
           <div className="relative z-10">
 
-            <div className="inline-flex items-center px-4 py-2 rounded-xl bg-white/10 border border-white/15 backdrop-blur-md">
-
+            <div className="inline-flex items-center px-4 py-2.5 rounded-xl bg-white border border-[#e2eaed] shadow-sm">
               <img
-                src="/mediassist-logo.png"
-                alt="MediAssist"
-                className="w-[138px] h-auto object-contain brightness-0 invert"
+                src={assets.logo}
+                alt="Medi Assist"
+                className="w-36 h-auto object-contain"
               />
-
             </div>
 
             <div className="mt-14 xl:mt-16">
@@ -229,14 +228,12 @@ const Login = () => {
 
           <div className="lg:hidden flex justify-center mb-5">
 
-            <div className="inline-flex items-center px-3.5 py-2 rounded-xl bg-[#f5fcfd] border border-[#dceff2]">
-
+            <div className="inline-flex items-center px-3.5 py-2 rounded-xl bg-white border border-[#e2eaed] shadow-sm">
               <img
-                src="/mediassist-logo.png"
-                alt="MediAssist"
-                className="w-[138px] h-auto object-contain"
+                src={assets.logo}
+                alt="Medi Assist"
+                className="w-32 h-auto object-contain"
               />
-
             </div>
 
           </div>

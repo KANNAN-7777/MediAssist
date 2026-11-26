@@ -1,509 +1,1357 @@
-import { useContext, useState } from 'react'
-import { NavLink } from 'react-router-dom'
+import {
+  useContext,
+  useEffect,
+  useState,
+  useRef
+} from 'react'
+
+import {
+  NavLink,
+  useLocation
+} from 'react-router-dom'
+
+import {
+  motion,
+  AnimatePresence,
+  useReducedMotion
+} from 'motion/react'
+
+import {
+  LayoutDashboard,
+  CalendarDays,
+  Activity,
+  History,
+  Wallet,
+  UserRound,
+  Users,
+  UserRoundPlus,
+  RotateCcw,
+  ShieldCheck,
+  ChevronRight,
+  Lock,
+  X,
+  RefreshCw
+} from 'lucide-react'
 
 import { AdminContext } from '../context/AdminContext'
+
 import { DoctorContext } from '../context/DoctorContext'
-import { assets } from '../assets/assets'
 
 
-const Sidebar = () => {
-
-  const { aToken } = useContext(AdminContext)
-  const { dToken } = useContext(DoctorContext)
-
-  const [mobileOpen, setMobileOpen] = useState(false)
+// ==========================================
+// ADMIN NAVIGATION
+// ==========================================
 
 const adminLinks = [
+
   {
     to: '/admin-dashboard',
-    icon: assets.home_icon,
-    label: 'Dashboard',
-    description: 'Overview',
+    icon: LayoutDashboard,
+    label: 'Dashboard'
   },
+
   {
     to: '/all-appointments',
-    icon: assets.appointment_icon,
-    label: 'Appointments',
-    description: 'Manage bookings',
+    icon: CalendarDays,
+    label: 'Appointments'
   },
+
   {
     to: '/live-queue',
-    icon: assets.appointment_icon,
-    label: 'Live Queue',
-    description: 'Smart token management',
+    icon: Activity,
+    label: 'Live Queue'
   },
+
   {
     to: '/refund-requests',
-    icon: assets.appointment_icon,
-    label: 'Refund Requests',
-    description: 'Manage patient refunds',
+    icon: RotateCcw,
+    label: 'Refund Requests'
   },
+
   {
     to: '/add-doctor',
-    icon: assets.add_icon,
-    label: 'Add Doctor',
-    description: 'Create profile',
+    icon: UserRoundPlus,
+    label: 'Add Doctor'
   },
+
   {
     to: '/doctor-list',
-    icon: assets.people_icon,
-    label: 'Doctor List',
-    description: 'Manage doctors',
-  },
+    icon: Users,
+    label: 'Doctor List'
+  }
+
 ]
 
- const doctorLinks = [
+
+// ==========================================
+// DOCTOR NAVIGATION
+// ==========================================
+
+const doctorLinks = [
+
   {
     to: '/doctor-dashboard',
-    icon: assets.home_icon,
-    label: 'Dashboard',
-    description: 'Overview',
+    icon: LayoutDashboard,
+    label: 'Dashboard'
   },
+
   {
     to: '/doctor-appointments',
-    icon: assets.appointment_icon,
-    label: 'Appointments',
-    description: 'Patient bookings',
+    icon: CalendarDays,
+    label: 'Appointments'
   },
+
   {
     to: '/doctor-live-queue',
-    icon: assets.appointment_icon,
-    label: 'Live Queue',
-    description: 'Monitor consultations',
+    icon: Activity,
+    label: 'Live Queue'
   },
+
   {
     to: '/patient-history',
-    icon: assets.people_icon,
-    label: 'Patient History',
-    description: 'Previous visits',
+    icon: History,
+    label: 'Patient History'
   },
+
+  {
+    to: '/doctor-collections',
+    icon: Wallet,
+    label: 'Daily Collections',
+    disabled: true
+  },
+
   {
     to: '/doctor-profile',
-    icon: assets.people_icon,
-    label: 'Profile',
-    description: 'Your details',
-  },
+    icon: UserRound,
+    label: 'My Profile'
+  }
+
 ]
 
 
-  const isAdmin = !!aToken
+// ==========================================
+// DOCTOR PROFILE PHOTO
+// ==========================================
 
-  const links = isAdmin
-    ? adminLinks
-    : dToken
-      ? doctorLinks
-      : []
+const DoctorPhoto = ({
+  doctorData,
+  collapsed,
+  availabilityKnown,
+  available
+}) => {
+
+  const reducedMotion = useReducedMotion()
+
+  const [failedImage, setFailedImage] = useState(null)
+
+  const image = doctorData?.image
+
+  return (
+
+    <motion.div
+
+      whileHover={
+        reducedMotion
+          ? undefined
+          : { scale: 1.05 }
+      }
+
+      className={`relative mx-auto shrink-0 ${
+
+        collapsed
+  ? 'h-11 w-11'
+  : 'h-[110px] w-[110px]'
+
+      }`}
+
+    >
+
+      <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-[3px] border-white bg-[#e1f3f5] shadow-[0_0_0_1px_#cce5e9]">
+
+        {image && failedImage !== image ? (
+
+          <img
+
+            src={image}
+
+            alt="Doctor profile"
+
+            onError={() => setFailedImage(image)}
+
+            className="h-full w-full object-cover"
+
+          />
+
+        ) : (
+
+          <UserRound
+
+size={collapsed ? 22 : 45}
+            className="text-[#087f91]"
+
+            strokeWidth={1.6}
+
+          />
+
+        )}
+
+      </div>
 
 
-  if (!links.length) {
-    return null
+      {/* ACTUAL AVAILABILITY INDICATOR */}
+
+      {availabilityKnown && (
+
+        <span className={`absolute bottom-0 right-0 rounded-full border-2 border-white ${
+
+          collapsed
+  ? 'h-3 w-3'
+  : 'h-5 w-5'
+
+        } ${
+
+          available
+            ? 'bg-emerald-500'
+            : 'bg-slate-400'
+
+        }`} />
+
+      )}
+
+    </motion.div>
+
+  )
+
+}
+
+
+// ==========================================
+// SIDEBAR NAVIGATION ITEM
+// ==========================================
+
+const NavigationItem = ({
+  item,
+  collapsed,
+  onNavigate,
+  index
+}) => {
+
+  const reducedMotion = useReducedMotion()
+
+  const Icon = item.icon
+
+  const baseClass = `relative flex min-h-[40px] w-full min-w-0 items-center overflow-hidden rounded-lg transition-colors duration-200 ${
+
+    collapsed
+      ? 'justify-center px-2'
+      : 'gap-3 px-3'
+
+  }`
+
+
+  if (item.disabled) {
+
+    return (
+
+      <button
+
+        type="button"
+
+        disabled
+
+        title={`${item.label} — Coming soon`}
+
+        aria-label={`${item.label} — Coming soon`}
+
+        className={`${baseClass} cursor-not-allowed text-slate-400`}
+
+      >
+
+        <Icon
+
+          size={18}
+
+          strokeWidth={1.7}
+
+          className="shrink-0"
+
+        />
+
+        {!collapsed && (
+
+          <>
+
+            <span className="min-w-0 flex-1 whitespace-nowrap text-left text-xs font-medium">
+
+              {item.label}
+
+            </span>
+
+            <Lock size={12} className="shrink-0" />
+
+          </>
+
+        )}
+
+      </button>
+
+    )
+
   }
 
 
-  const panelType = isAdmin
-    ? 'Admin workspace'
-    : 'Doctor workspace'
+  return (
 
-  const panelLabel = isAdmin
-    ? 'ADMIN'
-    : 'DOCTOR'
+    <motion.div
+
+      initial={
+        reducedMotion
+          ? false
+          : { opacity: 0, x: -6 }
+      }
+
+      animate={{
+        opacity: 1,
+        x: 0
+      }}
+
+      transition={{
+        duration: reducedMotion ? 0 : 0.25,
+        delay: reducedMotion ? 0 : index * 0.035
+      }}
+
+    >
+
+      <NavLink
+
+        to={item.to}
+
+        end
+
+        title={item.label}
+
+        aria-label={item.label}
+
+        onClick={onNavigate}
+
+        className={({ isActive }) => `${baseClass} ${
+
+          isActive
+
+            ? 'bg-[#ddf3f6] font-semibold text-[#087f91]'
+
+            : 'font-medium text-[#526c76] hover:bg-[#edf8fa] hover:text-[#087f91]'
+
+        }`}
+
+      >
+
+        {({ isActive }) => (
+
+          <>
+
+            {/* ACTIVE PAGE INDICATOR */}
+
+            {isActive && (
+
+              <motion.span
+
+                initial={
+                  reducedMotion
+                    ? false
+                    : { opacity: 0, scaleY: 0.5 }
+                }
+
+                animate={{
+                  opacity: 1,
+                  scaleY: 1
+                }}
+
+                transition={{
+                  duration: reducedMotion ? 0 : 0.2
+                }}
+
+                className="absolute bottom-2 left-0 top-2 w-[3px] rounded-full bg-[#087f91]"
+
+              />
+
+            )}
+
+
+            <Icon
+
+              size={18}
+
+              strokeWidth={1.8}
+
+              className="shrink-0"
+
+            />
+
+
+            {!collapsed && (
+
+              <>
+
+                <span className="min-w-0 flex-1 whitespace-nowrap text-xs">
+
+                  {item.label}
+
+                </span>
+
+                {isActive && (
+
+                  <ChevronRight
+
+                    size={13}
+
+                    className="shrink-0"
+
+                  />
+
+                )}
+
+              </>
+
+            )}
+
+          </>
+
+        )}
+
+      </NavLink>
+
+    </motion.div>
+
+  )
+
+}
+
+
+// ==========================================
+// AVAILABILITY CARD
+// ==========================================
+
+const AvailabilityCard = ({
+  collapsed,
+  known,
+  available,
+  busy,
+  error,
+  onToggle,
+  onRetry
+}) => {
+
+  const reducedMotion = useReducedMotion()
+
+  const status = !known
+
+    ? 'Status unavailable'
+
+    : available
+
+      ? 'Available'
+
+      : 'Unavailable'
 
 
   return (
-    <>
-      {/* Mobile Open Button */}
 
-      <button
-        type="button"
-        onClick={() => setMobileOpen(true)}
-        className="
-          fixed
-          left-4
-          top-[82px]
-          z-40
-          flex
-          h-10
-          w-10
-          items-center
-          justify-center
-          rounded-xl
-          border
-          border-[#dceff2]
-          bg-white
-          text-[#087f91]
-          shadow-lg
-          shadow-[#087f91]/10
-          lg:hidden
-        "
-        aria-label="Open navigation"
-      >
-        <svg
-          className="h-5 w-5"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M4 6h16M4 12h16M4 18h16"
-          />
-        </svg>
-      </button>
+    <div className={`rounded-xl border border-[#dce8eb] bg-[#f3f9fa] ${
 
+      collapsed
+        ? 'p-2'
+        : 'p-3'
 
-      {/* Mobile Overlay */}
+    }`}>
 
-      {mobileOpen && (
-        <button
-          type="button"
-          onClick={() => setMobileOpen(false)}
-          className="
-            fixed
-            inset-0
-            z-40
-            bg-[#06202d]/30
-            backdrop-blur-sm
-            lg:hidden
-          "
-          aria-label="Close navigation"
-        />
+      {!collapsed && (
+
+        <h3 className="text-xs font-semibold text-[#062c3b]">
+
+          Availability
+
+        </h3>
+
       )}
 
 
-      {/* Sidebar */}
-
-      <aside
-        className={`
-          fixed
-          left-0
-          top-[68px]
-          z-50
-          h-[calc(100vh-68px)]
-          w-[280px]
-          border-r
-          border-[#dceff2]
-          bg-white/95
-          shadow-[15px_0_45px_rgba(8,43,58,0.08)]
-          backdrop-blur-xl
-          transition-transform
-          duration-300
-
-          lg:sticky
-          lg:top-[68px]
-          lg:z-30
-          lg:h-[calc(100vh-68px)]
-          lg:w-[250px]
-          lg:translate-x-0
-          lg:shadow-none
-
-          xl:w-[270px]
-
-          ${mobileOpen
-            ? 'translate-x-0'
-            : '-translate-x-full'
-          }
-        `}
-      >
-
-        <div className="flex h-full flex-col overflow-y-auto">
-
-          {/* Workspace Header */}
-
-          <div className="border-b border-[#edf4f5] px-5 py-5">
-
-            <div className="flex items-center gap-3">
-
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eaf9fa]">
-                <span className="text-lg font-black text-[#087f91]">
-                  M
-                </span>
-              </div>
-
-
-              <div className="min-w-0">
-
-                <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#7b9097]">
-                  MediAssist
-                </p>
-
-                <p className="mt-0.5 truncate text-sm font-bold text-[#082b3a]">
-                  {panelType}
-                </p>
-
-              </div>
-
-
-              {/* Mobile Close */}
-
-              <button
-                type="button"
-                onClick={() => setMobileOpen(false)}
-                className="
-                  ml-auto
-                  flex
-                  h-9
-                  w-9
-                  shrink-0
-                  items-center
-                  justify-center
-                  rounded-xl
-                  text-[#6c8188]
-                  hover:bg-[#f3f9fa]
-                  hover:text-[#087f91]
-                  lg:hidden
-                "
-                aria-label="Close navigation"
-              >
-                <svg
-                  className="h-5 w-5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M6 6l12 12M18 6L6 18"
-                  />
-                </svg>
-              </button>
-
-            </div>
-
-          </div>
-
-
-          {/* Navigation */}
-
-          <div className="px-4 pt-5">
+      <div className={`flex items-center ${
 
-            <div className="mb-3 flex items-center gap-2 px-2">
+        collapsed
 
-              <span className="h-px flex-1 bg-[#e8f2f4]" />
+          ? 'justify-center'
 
-              <span className="text-[9px] font-bold tracking-[0.18em] text-[#8a9ca2]">
-                {panelLabel}
-              </span>
+          : 'mt-2 justify-between gap-2'
 
-              <span className="h-px flex-1 bg-[#e8f2f4]" />
+      }`}>
 
-            </div>
+        {!collapsed && (
 
+          <span
 
-            <nav className="space-y-1.5">
-
-              {links.map((item) => (
-
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  onClick={() => setMobileOpen(false)}
-                  className={({ isActive }) =>
-                    `
-                      group
-                      relative
-                      flex
-                      items-center
-                      gap-3
-                      overflow-hidden
-                      rounded-2xl
-                      px-3
-                      py-3
-                      transition-all
-                      duration-300
-
-                      ${
-                        isActive
-                          ? 'bg-[#eaf9fa] text-[#087f91] shadow-sm'
-                          : 'text-[#5f737a] hover:-translate-y-0.5 hover:bg-[#f6fbfc] hover:text-[#087f91]'
-                      }
-                    `
-                  }
-                >
-
-                  {({ isActive }) => (
-
-                    <>
-
-                      {/* Active Indicator */}
-
-                      {isActive && (
-                        <span className="absolute bottom-2 left-0 top-2 w-1 rounded-r-full bg-[#19b7c8]" />
-                      )}
-
-
-                      {/* Icon */}
-
-                      <span
-                        className={`
-                          flex
-                          h-10
-                          w-10
-                          shrink-0
-                          items-center
-                          justify-center
-                          rounded-xl
-                          transition-all
-                          duration-300
-
-                          ${
-                            isActive
-                              ? 'bg-white shadow-sm'
-                              : 'bg-[#f5f9fa] group-hover:bg-white group-hover:shadow-sm'
-                          }
-                        `}
-                      >
-
-                        <img
-                          src={item.icon}
-                          alt=""
-                          className={`
-                            h-5
-                            w-5
-                            object-contain
-                            transition-transform
-                            duration-300
+            role="status"
 
-                            ${
-                              isActive
-                                ? 'scale-105'
-                                : 'group-hover:scale-110'
-                            }
-                          `}
-                        />
+            className={`text-[11px] font-medium ${
 
-                      </span>
+              known && available
 
+                ? 'text-emerald-700'
 
-                      {/* Text */}
+                : 'text-slate-500'
 
-                      <span className="min-w-0 flex-1">
+            }`}
 
-                        <span
-                          className={`
-                            block
-                            break-words
-                            text-sm
-                            font-bold
+          >
 
-                            ${
-                              isActive
-                                ? 'text-[#087f91]'
-                                : 'text-[#3f5961]'
-                            }
-                          `}
-                        >
-                          {item.label}
-                        </span>
+            {busy ? 'Updating...' : status}
 
+          </span>
 
-                        <span
-                          className={`
-                            mt-0.5
-                            block
-                            break-words
-                            text-[9px]
+        )}
 
-                            ${
-                              isActive
-                                ? 'text-[#4e929c]'
-                                : 'text-[#8b9da2]'
-                            }
-                          `}
-                        >
-                          {item.description}
-                        </span>
 
-                      </span>
+        {known ? (
 
+          <motion.button
 
-                      {/* Arrow */}
+            type="button"
 
-                      <span
-                        className={`
-                          flex
-                          h-7
-                          w-7
-                          shrink-0
-                          items-center
-                          justify-center
-                          rounded-lg
-                          text-sm
-                          transition-all
-                          duration-300
+            role="switch"
 
-                          ${
-                            isActive
-                              ? 'bg-white text-[#087f91] shadow-sm'
-                              : 'text-[#a1b0b4] opacity-0 group-hover:translate-x-0.5 group-hover:opacity-100'
-                          }
-                        `}
-                      >
-                        →
-                      </span>
+            aria-label="Doctor availability"
 
-                    </>
+            aria-checked={available}
 
-                  )}
+            title={status}
 
-                </NavLink>
+            disabled={busy}
 
-              ))}
+            onClick={onToggle}
 
-            </nav>
+            whileTap={
+              reducedMotion
+                ? undefined
+                : { scale: 0.95 }
+            }
 
-          </div>
+            className={`flex h-6 w-11 shrink-0 items-center rounded-full p-1 transition-colors duration-300 disabled:opacity-60 ${
 
+              available
 
-          {/* System Status */}
+                ? 'bg-emerald-500'
 
-          <div className="mt-auto p-4">
+                : 'bg-slate-300'
 
-            <div className="relative overflow-hidden rounded-2xl border border-[#dceff2] bg-[#f5fbfc] p-4">
+            }`}
 
-              <div className="absolute -right-8 -top-8 h-20 w-20 rounded-full bg-[#19b7c8]/10 blur-2xl" />
+          >
 
-              <div className="relative flex items-start gap-3">
+            <motion.span
 
-                <span className="relative mt-1 flex h-2.5 w-2.5 shrink-0">
+              initial={false}
 
-                  <span className="absolute inset-0 animate-ping rounded-full bg-[#18a875]/40" />
+              animate={{
+                x: available ? 20 : 0
+              }}
 
-                  <span className="relative h-2.5 w-2.5 rounded-full bg-[#18a875]" />
+              transition={
 
-                </span>
+                reducedMotion
 
+                  ? { duration: 0 }
 
-                <div className="min-w-0">
+                  : {
+                      type: 'spring',
+                      stiffness: 400,
+                      damping: 28
+                    }
 
-                  <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#71878e]">
-                    System status
-                  </p>
+              }
 
-                  <p className="mt-1 text-[11px] font-bold leading-4 text-[#082b3a]">
-                    All systems operational
-                  </p>
+              className="block h-4 w-4 shrink-0 rounded-full bg-white shadow-sm"
 
-                  <p className="mt-1 text-[9px] leading-4 text-[#82959b]">
-                    MediAssist services are running normally.
-                  </p>
+            />
 
-                </div>
+          </motion.button>
 
-              </div>
+        ) : (
 
-            </div>
+          <button
 
-          </div>
+            type="button"
+
+            title="Reload doctor profile"
+
+            aria-label="Reload doctor profile"
+
+            onClick={onRetry}
+
+            disabled={busy}
+
+            className="rounded-md p-1.5 text-[#087f91] hover:bg-[#e1f3f5] disabled:opacity-50"
+
+          >
+
+            <RefreshCw size={16} />
+
+          </button>
+
+        )}
+
+      </div>
+
+
+      {!collapsed && (
+
+        <p className="mt-2 text-[10px] leading-relaxed text-slate-500">
+
+          {!known
+
+            ? 'Refresh to retrieve your status.'
+
+            : available
+
+              ? 'Accepting new appointments'
+
+              : 'New bookings disabled'}
+
+        </p>
+
+      )}
+
+
+      {error && (
+
+        <p
+
+          role="alert"
+
+          title={error}
+
+          className={`mt-2 break-words text-[10px] text-red-600 ${
+
+            collapsed ? 'sr-only' : ''
+
+          }`}
+
+        >
+
+          {error}
+
+        </p>
+
+      )}
+
+    </div>
+
+  )
+
+}
+
+
+// ==========================================
+// MAIN SIDEBAR
+// ==========================================
+
+const Sidebar = ({
+  role,
+  collapsed = false,
+  mobileOpen = false,
+  onCloseMobile
+}) => {
+
+  const { aToken } = useContext(AdminContext)
+
+  const {
+
+    dToken,
+
+    doctorData,
+
+    getDoctorProfile,
+
+    changeAvailability
+
+  } = useContext(DoctorContext)
+
+  const location = useLocation()
+
+  const reducedMotion = useReducedMotion()
+
+  const availabilityLock = useRef(false)
+
+  const closeButtonRef = useRef(null)
+
+  const [busy, setBusy] = useState(false)
+
+  const [error, setError] = useState('')
+
+  const isAdmin = role
+
+    ? role === 'admin'
+
+    : Boolean(aToken)
+
+  const isDoctor = !isAdmin && Boolean(dToken)
+
+  const available = doctorData?.available === true
+
+  const availabilityKnown =
+    typeof doctorData?.available === 'boolean'
+
+
+  const doctorName = doctorData?.name
+
+    ? /^dr\.?\s/i.test(doctorData.name)
+
+      ? doctorData.name
+
+      : `Dr. ${doctorData.name}`
+
+    : 'Doctor'
+
+
+  const links = isAdmin
+
+    ? adminLinks
+
+    : isDoctor
+
+      ? doctorLinks
+
+      : []
+
+
+  // ========================================
+  // CLOSE MOBILE NAVIGATION ON ROUTE CHANGE
+  // ========================================
+
+  useEffect(() => {
+
+    onCloseMobile?.()
+
+  }, [location.pathname, onCloseMobile])
+
+
+  // ========================================
+  // MOBILE DRAWER KEYBOARD SUPPORT
+  // ========================================
+
+  useEffect(() => {
+
+    if (!mobileOpen) return
+
+    const previousFocus = document.activeElement
+
+    closeButtonRef.current?.focus()
+
+    const handleKeyDown = event => {
+
+      if (event.key === 'Escape') {
+
+        onCloseMobile?.()
+
+      }
+
+    }
+
+    const mediaQuery =
+      window.matchMedia('(min-width: 1024px)')
+
+    const handleResize = event => {
+
+      if (event.matches) {
+
+        onCloseMobile?.()
+
+      }
+
+    }
+
+    window.addEventListener(
+      'keydown',
+      handleKeyDown
+    )
+
+    mediaQuery.addEventListener(
+      'change',
+      handleResize
+    )
+
+    return () => {
+
+      window.removeEventListener(
+        'keydown',
+        handleKeyDown
+      )
+
+      mediaQuery.removeEventListener(
+        'change',
+        handleResize
+      )
+
+      if (previousFocus?.isConnected) {
+
+        previousFocus.focus()
+
+      }
+
+    }
+
+  }, [mobileOpen, onCloseMobile])
+
+
+  // ========================================
+  // RETRY DOCTOR PROFILE
+  // ========================================
+
+  const retryProfile = async () => {
+
+    if (
+
+      !isDoctor ||
+
+      availabilityLock.current ||
+
+      typeof getDoctorProfile !== 'function'
+
+    ) return
+
+    availabilityLock.current = true
+
+    setBusy(true)
+
+    setError('')
+
+    try {
+
+      const result = await getDoctorProfile()
+
+      if (result?.success !== true) {
+
+        setError(
+          result?.message ||
+          'Unable to load doctor profile.'
+        )
+
+      }
+
+    } catch {
+
+      setError('Unable to load doctor profile.')
+
+    } finally {
+
+      availabilityLock.current = false
+
+      setBusy(false)
+
+    }
+
+  }
+
+
+  // ========================================
+  // BACKEND-CONNECTED AVAILABILITY
+  // ========================================
+
+  const toggleAvailability = async () => {
+
+    if (
+
+      !isDoctor ||
+
+      !availabilityKnown ||
+
+      availabilityLock.current ||
+
+      typeof changeAvailability !== 'function'
+
+    ) return
+
+    availabilityLock.current = true
+
+    setBusy(true)
+
+    setError('')
+
+    try {
+
+      const result = await changeAvailability()
+
+      if (result?.success !== true) {
+
+        setError(
+          result?.message ||
+          'Unable to update availability.'
+        )
+
+        return
+
+      }
+
+
+      // Reconcile with the actual backend profile.
+
+      if (typeof getDoctorProfile === 'function') {
+
+        const profile = await getDoctorProfile()
+
+        if (profile?.success !== true) {
+
+          setError(
+            'Availability updated, but profile refresh failed.'
+          )
+
+        }
+
+      }
+
+    } catch {
+
+      setError(
+        'Unable to confirm availability. Refresh your profile.'
+      )
+
+    } finally {
+
+      availabilityLock.current = false
+
+      setBusy(false)
+
+    }
+
+  }
+
+
+  // ========================================
+  // REUSABLE SIDEBAR CONTENT
+  // ========================================
+
+  const renderContent = (
+    compact = false,
+    mobile = false
+  ) => (
+
+    <div className="flex h-full min-h-0 flex-col">
+
+
+      {/* MOBILE CLOSE BUTTON */}
+
+      {mobile && (
+
+        <div className="flex items-center justify-between border-b border-[#edf3f5] px-3 py-2">
+
+          <span className="text-xs font-semibold text-[#062c3b]">
+
+            Navigation
+
+          </span>
+
+          <button
+
+            ref={closeButtonRef}
+
+            type="button"
+
+            aria-label="Close navigation"
+
+            onClick={onCloseMobile}
+
+            className="rounded-lg p-2 text-slate-500 hover:bg-[#edf8fa]"
+
+          >
+
+            <X size={19} />
+
+          </button>
 
         </div>
 
-      </aside>
-    </>
+      )}
+
+
+      {/* PROFILE SECTION */}
+
+      <div className={`shrink-0 border-b border-[#edf3f5] text-center ${
+
+        compact
+
+          ? 'px-2 py-4'
+
+          : 'px-3 py-4'
+
+      }`}>
+
+        {isDoctor ? (
+
+          <>
+
+          <NavLink
+  to="/doctor-profile"
+  onClick={onCloseMobile}
+  title="View My Profile"
+  aria-label="View doctor profile"
+  className="group relative mx-auto block w-fit cursor-pointer rounded-full"
+>
+
+  <DoctorPhoto
+    doctorData={doctorData}
+    collapsed={compact}
+    availabilityKnown={availabilityKnown}
+    available={available}
+  />
+
+  {/* Hover overlay */}
+
+  <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-full bg-black/40 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
+
+    <UserRound size={compact ? 18 : 28} className="text-white" />
+
+  </div>
+
+</NavLink>
+
+
+            {!compact && (
+
+              <div className="mt-3">
+
+                {doctorData ? (
+
+                  <>
+
+                    <h2 className="break-words text-sm font-bold text-[#062c3b]">
+
+                      {doctorName}
+
+                    </h2>
+
+                    <p className="mt-1 text-xs text-slate-500">
+
+                      {doctorData.speciality ||
+                        'Doctor Workspace'}
+
+                    </p>
+
+                  </>
+
+                ) : (
+
+                  <div className="space-y-2">
+
+                    <div className="mx-auto h-3 w-24 rounded bg-slate-100 motion-safe:animate-pulse" />
+
+                    <p className="text-[10px] text-slate-500">
+
+                      Doctor profile unavailable
+
+                    </p>
+
+                  </div>
+
+                )}
+
+              </div>
+
+            )}
+
+          </>
+
+        ) : (
+
+          <>
+
+            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[#e1f3f5] text-[#087f91]">
+
+              <ShieldCheck size={24} />
+
+            </div>
+
+            {!compact && (
+
+              <>
+
+                <h2 className="mt-3 text-sm font-bold text-[#062c3b]">
+
+                  Administration
+
+                </h2>
+
+                <p className="mt-1 text-xs text-slate-500">
+
+                  Admin Workspace
+
+                </p>
+
+              </>
+
+            )}
+
+          </>
+
+        )}
+
+      </div>
+
+
+      {/* SCROLLABLE NAVIGATION */}
+
+      <div
+
+        className={`min-h-0 flex-1 overflow-y-auto py-3 ${
+
+          compact ? 'px-2' : 'px-3'
+
+        }`}
+
+        style={{ scrollbarWidth: 'thin' }}
+
+      >
+
+        {!compact && (
+
+          <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+
+            Workspace
+
+          </p>
+
+        )}
+
+
+        <nav
+
+          aria-label={
+            isAdmin
+              ? 'Admin navigation'
+              : 'Doctor navigation'
+          }
+
+          className="space-y-1"
+
+        >
+
+          {links.map((item, index) => (
+
+            <NavigationItem
+
+              key={item.to}
+
+              item={item}
+
+              collapsed={compact}
+
+              index={index}
+
+              onNavigate={onCloseMobile}
+
+            />
+
+          ))}
+
+        </nav>
+
+      </div>
+
+
+      {/* FIXED BOTTOM SECTION */}
+
+      <div className={`shrink-0 border-t border-[#edf3f5] ${
+
+        compact ? 'p-2' : 'p-3'
+
+      }`}>
+
+        {isDoctor && (
+
+          <AvailabilityCard
+
+            collapsed={compact}
+
+            known={availabilityKnown}
+
+            available={available}
+
+            busy={busy}
+
+            error={error}
+
+            onToggle={toggleAvailability}
+
+            onRetry={retryProfile}
+
+          />
+
+        )}
+
+
+        {!compact && (
+
+          <div className="pt-3 text-center">
+
+            <p className="text-[10px] font-semibold text-slate-400">
+
+              MediAssist
+
+            </p>
+
+            <p className="mt-1 text-[9px] text-slate-400">
+
+              Smart Healthcare, Simplified
+
+            </p>
+
+          </div>
+
+        )}
+
+      </div>
+
+    </div>
+
   )
+
+
+  if (!links.length) return null
+
+
+  // ========================================
+  // FINAL RESPONSIVE SIDEBAR
+  // ========================================
+
+  return (
+
+    <>
+
+
+      {/* DESKTOP SIDEBAR */}
+
+      <motion.aside
+
+        initial={false}
+
+        animate={{
+          width: collapsed ? 72 : 220
+        }}
+
+        transition={
+
+          reducedMotion
+
+            ? { duration: 0 }
+
+            : {
+                duration: 0.3,
+                ease: [0.22, 1, 0.36, 1]
+              }
+
+        }
+
+        className="sticky top-[60px] z-30 hidden h-[calc(100dvh-60px)] shrink-0 overflow-hidden border-r border-[#dce8eb] bg-white lg:block"
+
+      >
+
+        {renderContent(collapsed)}
+
+      </motion.aside>
+
+
+      {/* MOBILE SIDEBAR */}
+
+      <AnimatePresence>
+
+        {mobileOpen && (
+
+          <motion.div
+
+            key="mobile-navigation"
+
+            initial={{ opacity: 0 }}
+
+            animate={{ opacity: 1 }}
+
+            exit={{ opacity: 0 }}
+
+            transition={{
+              duration: reducedMotion ? 0 : 0.2
+            }}
+
+            className="fixed inset-0 z-[60] lg:hidden"
+
+          >
+
+
+            {/* BACKDROP */}
+
+            <button
+
+              type="button"
+
+              aria-label="Close navigation overlay"
+
+              onClick={onCloseMobile}
+
+              className="absolute inset-0 bg-[#062c3b]/35 backdrop-blur-[2px]"
+
+            />
+
+
+            {/* SLIDE-OUT DRAWER */}
+
+            <motion.aside
+
+              initial={
+
+                reducedMotion
+
+                  ? false
+
+                  : { x: '-100%' }
+
+              }
+
+              animate={{ x: 0 }}
+
+              exit={
+
+                reducedMotion
+
+                  ? { x: 0 }
+
+                  : { x: '-100%' }
+
+              }
+
+              transition={{
+
+                duration: reducedMotion ? 0 : 0.3,
+
+                ease: [0.22, 1, 0.36, 1]
+
+              }}
+
+              aria-label="Mobile navigation"
+
+              className="absolute left-0 top-0 h-[100dvh] w-[250px] max-w-[85vw] overflow-hidden bg-white shadow-xl"
+
+            >
+
+              {renderContent(false, true)}
+
+            </motion.aside>
+
+          </motion.div>
+
+        )}
+
+      </AnimatePresence>
+
+    </>
+
+  )
+
 }
 
 export default Sidebar

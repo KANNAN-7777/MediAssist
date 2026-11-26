@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
+import { assets } from '../assets/assets'
 
 const Footer = () => {
   const glowRef = useRef(null)
@@ -207,11 +208,11 @@ const Footer = () => {
                 "
               >
                 <img
-                  src="/mediassist-logo.png"
-                  alt="MediAssist"
+                  src={assets.logo}
+                  alt="Medi Assist"
                   className="
-                    w-28
-                    sm:w-32
+                    w-32
+                    sm:w-36
                     h-auto
                     object-contain
                     transition-transform

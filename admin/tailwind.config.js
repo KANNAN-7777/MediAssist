@@ -8,9 +8,18 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: '#087F91',
+        'clinical-navy': '#061822',
+        'clinical-teal': '#0d8a9d',
+        'clinical-surface': '#f8fafb',
+        'clinical-border': '#e2eaed',
+
+        primary: '#0d8a9d',
         'primary-light': '#19B7C8',
-        navy: '#082B3A',
+        navy: '#061822',
+      },
+
+      fontFamily: {
+        sans: ['Plus Jakarta Sans', 'Outfit', 'sans-serif'],
       },
 
       gridTemplateColumns: {

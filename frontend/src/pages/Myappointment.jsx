@@ -202,52 +202,46 @@ const clearPendingVerification = appointmentId => {
 // ============================================
 
 const statusConfig = {
-
   scheduled: {
     label: 'Scheduled',
-    style: 'bg-slate-100 text-slate-600'
+    style: 'bg-[#f0f4f6] text-[#58717d] border border-[#e2eaed]'
   },
 
   waiting: {
     label: 'Checked In',
-    style: 'bg-amber-50 text-amber-700'
+    style: 'bg-[#fef3c7] text-[#b45309] border border-[#fde68a]'
   },
 
   consulting: {
     label: 'In Consultation',
-    style: 'bg-cyan-50 text-[#087f91]'
+    style: 'bg-[#eefafc] text-[#0d8a9d] border border-[#bcebf2]'
   },
 
   completed: {
     label: 'Completed',
-    style: 'bg-emerald-50 text-emerald-700'
+    style: 'bg-[#ecfdf5] text-[#047857] border border-[#a7f3d0]'
   },
 
   cancelled: {
     label: 'Cancelled',
-    style: 'bg-red-50 text-red-600'
+    style: 'bg-[#fff1f2] text-[#be123c] border border-[#fecdd3]'
   },
 
   no_show: {
     label: 'No Show',
-    style: 'bg-orange-50 text-orange-700'
+    style: 'bg-[#fff7ed] text-[#c2410c] border border-[#ffedd5]'
   }
 }
 
 const StatusBadge = ({ status }) => {
-
   const config =
     statusConfig[status] ||
     statusConfig.scheduled
 
   return (
-
-    <span className={`inline-flex rounded-md px-2 py-1 text-[10px] font-medium ${config.style}`}>
-
+    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wide uppercase ${config.style}`}>
       {config.label}
-
     </span>
-
   )
 }
 // ==========================================
@@ -304,13 +298,13 @@ const AppointmentIcon = ({
 // ============================================
 
 const primaryButton =
-  'rounded-lg bg-[#087f91] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#066b7a] disabled:cursor-not-allowed disabled:opacity-50'
+  'rounded-xl bg-[#0d8a9d] px-4 py-2.5 text-xs font-bold text-white shadow-[0_2px_8px_rgba(13,138,157,0.2)] transition-all hover:bg-[#086d7c] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50'
 
 const secondaryButton =
-  'rounded-lg border border-[#dceff2] bg-white px-3 py-2 text-xs font-medium text-[#087f91] transition hover:bg-[#edf9fb] disabled:cursor-not-allowed disabled:opacity-50'
+  'rounded-xl border border-[#e2eaed] bg-white px-4 py-2.5 text-xs font-semibold text-[#061822] shadow-sm transition-all hover:bg-[#f0f4f6] hover:border-[#cbd8de] disabled:cursor-not-allowed disabled:opacity-50'
 
 const cancelButton =
-  'rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-medium text-red-500 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50'
+  'rounded-xl border border-[#fecdd3] bg-white px-4 py-2.5 text-xs font-semibold text-[#e11d48] transition-all hover:bg-[#fff1f2] hover:border-[#fda4af] disabled:cursor-not-allowed disabled:opacity-50'
 
 // ============================================
 // MAIN COMPONENT
@@ -2047,13 +2041,10 @@ const Myappointment = () => {
             onClick={() =>
               setActiveTab(tab.value)
             }
-            className={`flex-1 rounded-xl px-4 py-3 text-sm font-semibold transition sm:flex-none ${
-
+            className={`flex-1 rounded-xl px-5 py-2.5 text-xs font-bold transition-all sm:flex-none ${
               activeTab === tab.value
-
-                ? 'bg-[#087f91] text-white'
-
-                : 'bg-[#f0fafb] text-[#526c76] hover:bg-[#e8f8fa]'
+                ? 'bg-[#0d8a9d] text-white shadow-sm'
+                : 'bg-white text-[#58717d] border border-[#e2eaed] hover:bg-[#f0f4f6]'
             }`}
           >
 
@@ -2230,7 +2221,7 @@ const Myappointment = () => {
 
              <article
   key={item._id}
-  className="overflow-hidden rounded-xl border border-[#d5e9ed] bg-white p-3 transition-shadow duration-200 hover:shadow-sm sm:p-4"
+  className="overflow-hidden rounded-2xl border border-[#e2eaed] bg-white p-4 sm:p-5 transition-all duration-200 shadow-[0_2px_8px_rgba(8,35,48,0.04)] hover:shadow-[0_8px_24px_rgba(8,35,48,0.07)] hover:border-[#cbd8de]"
 >
 
   {/* ======================================

@@ -1,1082 +1,2276 @@
-import React, { useContext, useEffect, useMemo } from 'react'
+import {
+  useContext,
+  useEffect,
+  useState
+} from 'react'
+
 import { useNavigate } from 'react-router-dom'
+
+import axios from 'axios'
+
+import {
+  motion,
+  useReducedMotion
+} from 'motion/react'
+
+import {
+  CalendarDays,
+  Users,
+  CircleCheck,
+  Activity,
+  Clock3,
+  ArrowRight,
+  RefreshCw,
+  AlertCircle,
+  Ticket,
+  Stethoscope,
+  UserRound,
+  CalendarClock
+} from 'lucide-react'
+
 import { DoctorContext } from '../../context/DoctorContext'
 
-const Icon = ({ name, size = 18 }) => {
-  const icons = {
-    calendar: (
-      <>
-        <rect x="3" y="4" width="18" height="17" rx="3" />
-        <path d="M16 2v4M8 2v4M3 9h18" />
-      </>
-    ),
-    clock: (
-      <>
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 7v5l3 2" />
-      </>
-    ),
-    check: (
-      <path d="m5 12 4 4L19 6" />
-    ),
-    users: (
-      <>
-        <circle cx="9" cy="8" r="3" />
-        <circle cx="17" cy="9" r="2.5" />
-        <path d="M3.5 20c.6-3.5 2.5-5 5.5-5s4.9 1.5 5.5 5" />
-        <path d="M15 15c2.5.2 4 1.6 4.5 4" />
-      </>
-    ),
-    wallet: (
-      <>
-        <rect x="3" y="5" width="18" height="14" rx="2.5" />
-        <path d="M3 9h18" />
-        <path d="M15 14h3" />
-      </>
-    ),
-    arrow: (
-      <>
-        <path d="M5 12h14" />
-        <path d="m13 6 6 6-6 6" />
-      </>
-    ),
-    activity: (
-      <path d="M3 12h4l2-7 4 14 2-7h6" />
-    ),
-    user: (
-      <>
-        <circle cx="12" cy="8" r="3.5" />
-        <path d="M5.5 20c.7-3.4 2.9-5 6.5-5s5.8 1.6 6.5 5" />
-      </>
-    ),
-    money: (
-      <>
-        <circle cx="12" cy="12" r="9" />
-        <path d="M15 8.5c-.8-.7-1.8-1-3-1-1.7 0-3 .8-3 2s1.3 2 3 2 3 .8 3 2-1.3 2-3 2c-1.2 0-2.2-.3-3-1" />
-        <path d="M12 6v12" />
-      </>
-    ),
-    shield: (
-      <>
-        <path d="M12 3 19 6v5c0 4.5-2.8 8-7 10-4.2-2-7-5.5-7-10V6l7-3Z" />
-        <path d="m9 12 2 2 4-4" />
-      </>
-    ),
-    edit: (
-      <>
-        <path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3Z" />
-        <path d="m14.5 7.5 3 3" />
-      </>
-    ),
-    refresh: (
-      <>
-        <path d="M20 11a8 8 0 0 0-14.7-4L3 10" />
-        <path d="M3 5v5h5" />
-        <path d="M4 13a8 8 0 0 0 14.7 4L21 14" />
-        <path d="M21 19v-5h-5" />
-      </>
-    )
+import PageHeader from '../../components/DoctorUI/PageHeader'
+
+import HealthcareIllustration from '../../components/DoctorUI/HealthcareIllustration'
+
+
+// ==========================================
+// CONFIGURATION
+// ==========================================
+
+const TIMEZONE = 'Asia/Kolkata'
+const REFRESH_INTERVAL = 5000
+const STALE_LIMIT = 20000
+
+const CARD_STYLE =
+  'min-w-0 rounded-xl border border-[#dce8eb] bg-white p-4 shadow-sm'
+
+
+// ==========================================
+// STATUS CONFIGURATION
+// ==========================================
+
+const STATUS = {
+
+  scheduled: {
+    label: 'Scheduled',
+    color: '#64748b',
+    background: '#f1f5f9',
+    chart: '#94a3b8'
+  },
+
+  waiting: {
+    label: 'Waiting',
+    color: '#b45309',
+    background: '#fff4df',
+    chart: '#eab54e'
+  },
+
+  consulting: {
+    label: 'Consulting',
+    color: '#087f91',
+    background: '#e5f4f6',
+    chart: '#72cbd7'
+  },
+
+  completed: {
+    label: 'Completed',
+    color: '#059669',
+    background: '#e6f7ef',
+    chart: '#087f91'
+  },
+
+  cancelled: {
+    label: 'Cancelled',
+    color: '#be4454',
+    background: '#fff0f1',
+    chart: '#e89aa4'
+  },
+
+  no_show: {
+    label: 'No Show',
+    color: '#c2410c',
+    background: '#fff3e8',
+    chart: '#e9b59a'
+  },
+
+  unknown: {
+    label: 'Unknown',
+    color: '#64748b',
+    background: '#f1f5f9',
+    chart: '#cbd5e1'
   }
 
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {icons[name]}
-    </svg>
-  )
 }
 
-const DoctorDashboard = () => {
-  const navigate = useNavigate()
 
-  const {
-    appointments,
-    getAppointments,
-    doctorData,
-    dToken,
-    changeAvailability
-  } = useContext(DoctorContext)
+// ==========================================
+// DATE AND TIME HELPERS
+// ==========================================
+
+const getToday = (timestamp = Date.now()) => {
+
+  const parts = new Intl.DateTimeFormat('en-GB', {
+
+    timeZone: TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+
+  }).formatToParts(timestamp)
+
+  const get = type =>
+    parts.find(part => part.type === type)?.value
+
+  return `${get('year')}-${get('month')}-${get('day')}`
+
+}
+
+
+const formatDate = timestamp => {
+
+  return new Intl.DateTimeFormat('en-IN', {
+
+    timeZone: TIMEZONE,
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+
+  }).format(timestamp)
+
+}
+
+
+const getGreeting = timestamp => {
+
+  const hour = Number(
+
+    new Intl.DateTimeFormat('en-GB', {
+
+      timeZone: TIMEZONE,
+      hour: '2-digit',
+      hourCycle: 'h23'
+
+    }).format(timestamp)
+
+  )
+
+  if (hour < 12) return 'Good morning'
+  if (hour < 17) return 'Good afternoon'
+
+  return 'Good evening'
+
+}
+
+
+const getElapsedTime = (startedAt, now) => {
+
+  if (!startedAt) return '—'
+
+  const started = new Date(startedAt).getTime()
+
+  if (!Number.isFinite(started)) return '—'
+
+  const seconds = Math.max(
+    0,
+    Math.floor((now - started) / 1000)
+  )
+
+  const hours = Math.floor(seconds / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  const remaining = seconds % 60
+
+  return [hours, minutes, remaining]
+    .map(value => String(value).padStart(2, '0'))
+    .join(':')
+
+}
+
+
+// ==========================================
+// PATIENT HELPERS
+// ==========================================
+
+const getStatus = patient => {
+
+  if (!patient) return 'unknown'
+
+  if (patient.cancelled === true) {
+    return 'cancelled'
+  }
+
+  if (patient.isCompleted === true) {
+    return 'completed'
+  }
+
+  const status = patient.queueStatus || patient.status
+
+  return Object.prototype.hasOwnProperty.call(
+    STATUS,
+    status
+  )
+    ? status
+    : 'unknown'
+
+}
+
+
+const getPatientId = patient =>
+
+  String(
+    patient?.appointmentId ||
+    patient?._id ||
+    ''
+  )
+
+
+const getPatientName = patient =>
+
+  String(
+    patient?.patientName ||
+    patient?.userData?.name ||
+    'Patient'
+  )
+
+
+const getPatientImage = patient =>
+
+  patient?.patientImage ||
+  patient?.userData?.image ||
+  ''
+
+
+const getWindow = patient =>
+
+  patient?.bookedWindow ||
+  patient?.displayRange ||
+  patient?.slotTime ||
+  '—'
+
+
+const getToken = patient => {
+
+  if (patient?.token) {
+
+    return String(patient.token)
+
+  }
+
+  if (
+
+    Number.isSafeInteger(patient?.tokenNumber) &&
+    patient.tokenNumber > 0
+
+  ) {
+
+    return `A-${String(patient.tokenNumber).padStart(3, '0')}`
+
+  }
+
+  return 'Pending'
+
+}
+
+
+const getSlotMinutes = patient => {
+
+  const value = String(
+
+    patient?.slotStartTime ||
+    patient?.slotTime ||
+    ''
+
+  ).trim()
+
+  const match = value.match(
+    /^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/i
+  )
+
+  if (!match) return Infinity
+
+  let hours = Number(match[1])
+
+  const minutes = Number(match[2] || 0)
+
+  const period = match[3]?.toUpperCase()
+
+  if (minutes > 59) return Infinity
+
+  if (period) {
+
+    if (hours < 1 || hours > 12) {
+      return Infinity
+    }
+
+    hours = hours % 12
+
+    if (period === 'PM') {
+      hours += 12
+    }
+
+  } else if (hours > 23) {
+
+    return Infinity
+
+  }
+
+  return hours * 60 + minutes
+
+}
+
+
+// ==========================================
+// ANIMATED CARD
+// ==========================================
+
+const AnimatedCard = ({
+  children,
+  className = '',
+  delay = 0
+}) => {
+
+  const reducedMotion = useReducedMotion()
+
+  return (
+
+    <motion.section
+
+      initial={
+        reducedMotion
+          ? false
+          : { opacity: 0, y: 10 }
+      }
+
+      animate={{
+        opacity: 1,
+        y: 0
+      }}
+
+      transition={{
+        duration: reducedMotion ? 0 : 0.3,
+        delay: reducedMotion ? 0 : delay
+      }}
+
+      className={`${CARD_STYLE} ${className}`}
+
+    >
+
+      {children}
+
+    </motion.section>
+
+  )
+
+}
+
+
+// ==========================================
+// PATIENT AVATAR
+// ==========================================
+
+const PatientAvatar = ({ patient }) => {
+
+  const image = getPatientImage(patient)
+
+  const name = getPatientName(patient)
+
+  const [failedImage, setFailedImage] = useState(null)
+
+  return (
+
+    <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#e1f3f5] text-sm font-semibold text-[#087f91]">
+
+      {image && failedImage !== image ? (
+
+        <img
+          src={image}
+          alt=""
+          className="h-full w-full object-cover"
+          onError={() => setFailedImage(image)}
+        />
+
+      ) : (
+
+        name.charAt(0).toUpperCase()
+
+      )}
+
+    </div>
+
+  )
+
+}
+
+
+// ==========================================
+// STATUS BADGE
+// ==========================================
+
+const StatusBadge = ({ status }) => {
+
+  const config = STATUS[status] || STATUS.unknown
+
+  return (
+
+    <span
+
+      className="inline-flex shrink-0 items-center rounded-md px-2 py-1 text-[10px] font-medium"
+
+      style={{
+        color: config.color,
+        backgroundColor: config.background
+      }}
+
+    >
+
+      {config.label}
+
+    </span>
+
+  )
+
+}
+
+
+// ==========================================
+// STATISTICS CARD
+// ==========================================
+
+const StatCard = ({
+  label,
+  value,
+  icon: Icon,
+  color,
+  background,
+  delay = 0
+}) => {
+
+  const reducedMotion = useReducedMotion()
+
+  return (
+
+    <motion.div
+
+      initial={
+        reducedMotion
+          ? false
+          : { opacity: 0, y: 10 }
+      }
+
+      animate={{
+        opacity: 1,
+        y: 0
+      }}
+
+      whileHover={
+        reducedMotion
+          ? undefined
+          : { y: -3 }
+      }
+
+      transition={{
+        duration: reducedMotion ? 0 : 0.3,
+        delay: reducedMotion ? 0 : delay
+      }}
+
+      className="flex min-w-0 items-center gap-3 rounded-xl border border-[#dce8eb] bg-white p-3 shadow-sm sm:p-4"
+
+    >
+
+      <div
+
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+
+        style={{
+          color,
+          backgroundColor: background
+        }}
+
+      >
+
+        <Icon size={21} strokeWidth={1.8} />
+
+      </div>
+
+      <div className="min-w-0 flex-1">
+
+        <p className="text-xs font-medium text-slate-500">
+
+          {label}
+
+        </p>
+
+        <motion.p
+
+          key={String(value)}
+
+          initial={
+            reducedMotion
+              ? false
+              : { opacity: 0.5 }
+          }
+
+          animate={{ opacity: 1 }}
+
+          className="mt-1 text-2xl font-bold leading-tight tabular-nums text-[#062c3b]"
+
+        >
+
+          {Number.isFinite(value) ? value : '—'}
+
+        </motion.p>
+
+      </div>
+
+    </motion.div>
+
+  )
+
+}
+
+
+// ==========================================
+// INTERACTIVE PATIENT CHART
+// ==========================================
+
+const PatientChart = ({ counts, ready }) => {
+
+  const reducedMotion = useReducedMotion()
+
+  const [selected, setSelected] = useState(null)
+
+  const [hovered, setHovered] = useState(null)
+
+  const radius = 62
+
+  const circumference = 2 * Math.PI * radius
+
+  const items = [
+
+    'completed',
+    'waiting',
+    'consulting',
+    'scheduled',
+    'cancelled',
+    'no_show',
+    'unknown'
+
+  ].filter(status =>
+
+    counts[status] > 0 ||
+    ['completed', 'waiting', 'consulting'].includes(status)
+
+  ).map(status => ({
+
+    id: status,
+    label: STATUS[status].label,
+    color: STATUS[status].chart,
+    value: counts[status] || 0
+
+  }))
+
+  const total = items.reduce(
+    (sum, item) => sum + item.value,
+    0
+  )
+
+  let offset = 0
+
+  const segments = items.map(item => {
+
+    const length = total > 0
+
+      ? item.value / total * circumference
+
+      : 0
+
+    const segment = {
+
+      ...item,
+      length,
+      offset
+
+    }
+
+    offset += length
+
+    return segment
+
+  })
+
+  const active = items.find(
+    item => item.id === (hovered || selected)
+  )
 
   useEffect(() => {
-    if (dToken) {
-      getAppointments()
-    }
-  }, [dToken])
 
-  const today = new Date().toISOString().split('T')[0]
+    if (!ready) {
 
-  const activeAppointments = appointments.filter(
-    item => !item.cancelled
-  )
+      setSelected(null)
+      setHovered(null)
 
-  const todayAppointments = appointments.filter(
-    item =>
-      item.slotDate === today &&
-      !item.cancelled
-  )
-
-  const completedAppointments = appointments.filter(
-    item => item.isCompleted
-  )
-
-  const upcomingAppointments = appointments.filter(
-    item =>
-      !item.cancelled &&
-      !item.isCompleted
-  )
-
-  const onlinePaid = appointments.filter(
-    item =>
-      item.paymentMethod === 'Online' &&
-      item.payment === true
-  )
-
-  const cashPayments = appointments.filter(
-    item => item.paymentMethod === 'Cash'
-  )
-
-  const refunds = appointments.filter(
-    item => item.refund === true
-  )
-
-  const pendingPayments = appointments.filter(
-    item =>
-      !item.cancelled &&
-      item.paymentMethod !== 'Cash' &&
-      item.payment !== true
-  )
-
-  const upcomingAppointment = useMemo(() => {
-    const available = appointments
-      .filter(item => !item.cancelled && !item.isCompleted)
-      .slice()
-      .sort((a, b) => {
-        const first = new Date(`${a.slotDate} ${a.slotTime}`)
-        const second = new Date(`${b.slotDate} ${b.slotTime}`)
-
-        return first - second
-      })
-
-    return available[0] || null
-  }, [appointments])
-
-  const recentAppointments = appointments.slice(0, 5)
-
-  const stats = [
-    {
-      title: "Today's Appointments",
-      value: todayAppointments.length,
-      icon: 'calendar',
-      tone: 'teal'
-    },
-    {
-      title: 'Upcoming',
-      value: upcomingAppointments.length,
-      icon: 'clock',
-      tone: 'blue'
-    },
-    {
-      title: 'Completed',
-      value: completedAppointments.length,
-      icon: 'check',
-      tone: 'green'
-    },
-    {
-      title: 'Total Patients',
-      value: new Set(
-        appointments
-          .map(item => item.userId || item.userData?._id || item.userData?.email)
-          .filter(Boolean)
-      ).size,
-      icon: 'users',
-      tone: 'purple'
-    },
-    {
-      title: 'Online Payments',
-      value: onlinePaid.length,
-      icon: 'wallet',
-      tone: 'cyan'
-    },
-    {
-      title: 'Cash Payments',
-      value: cashPayments.length,
-      icon: 'money',
-      tone: 'orange'
-    },
-    {
-      title: 'Refunds',
-      value: refunds.length,
-      icon: 'refresh',
-      tone: 'red'
-    }
-  ]
-
-  const toneStyles = {
-    teal: {
-      icon: 'bg-[#e8f8fa] text-[#087f91]',
-      value: 'text-[#087f91]',
-      bar: 'bg-[#19b7c8]'
-    },
-    blue: {
-      icon: 'bg-[#edf5fc] text-[#397bad]',
-      value: 'text-[#397bad]',
-      bar: 'bg-[#4c8cc5]'
-    },
-    green: {
-      icon: 'bg-[#effbf6] text-[#159164]',
-      value: 'text-[#159164]',
-      bar: 'bg-[#18a875]'
-    },
-    purple: {
-      icon: 'bg-[#f5f0fc] text-[#8061a7]',
-      value: 'text-[#8061a7]',
-      bar: 'bg-[#9673c2]'
-    },
-    cyan: {
-      icon: 'bg-[#eaf9f8] text-[#168e89]',
-      value: 'text-[#168e89]',
-      bar: 'bg-[#22a9a3]'
-    },
-    orange: {
-      icon: 'bg-[#fff7eb] text-[#b87918]',
-      value: 'text-[#b87918]',
-      bar: 'bg-[#e5a93d]'
-    },
-    red: {
-      icon: 'bg-[#fff2f4] text-[#d55461]',
-      value: 'text-[#d55461]',
-      bar: 'bg-[#e65d67]'
-    }
-  }
-
-  const getPaymentStatus = item => {
-    if (item.paymentMethod === 'Cash') {
-      return (
-        <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#f6dfbd] bg-[#fff8ed] px-2.5 py-1.5 text-[10px] font-bold text-[#b87918]">
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#e5a93d]" />
-          Cash
-        </span>
-      )
     }
 
-    if (item.payment === true) {
-      return (
-        <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#ccefe0] bg-[#effbf6] px-2.5 py-1.5 text-[10px] font-bold text-[#159164]">
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#18a875]" />
-          Paid Online
-        </span>
-      )
-    }
+  }, [ready])
 
-    return (
-      <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#f3e4ba] bg-[#fffaf0] px-2.5 py-1.5 text-[10px] font-bold text-[#a47718]">
-        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#e5a93d]" />
-        Unpaid
-      </span>
+  const toggle = id => {
+
+    setSelected(previous =>
+      previous === id ? null : id
     )
-  }
 
-  const getAppointmentStatus = item => {
-    if (item.cancelled) {
-      return (
-        <div className="flex flex-wrap gap-1.5">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#f2d3d7] bg-[#fff3f4] px-2.5 py-1.5 text-[10px] font-bold text-[#d55461]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#e65d67]" />
-            Cancelled
-          </span>
-
-          {item.refund === true && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#d8e6f5] bg-[#f1f7fd] px-2.5 py-1.5 text-[10px] font-bold text-[#3778ae]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#4c8cc5]" />
-              Refund
-            </span>
-          )}
-        </div>
-      )
-    }
-
-    if (item.isCompleted) {
-      return (
-        <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#e1e9eb] bg-[#f6f8f9] px-2.5 py-1.5 text-[10px] font-bold text-[#6c8188]">
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#8b9ba0]" />
-          Completed
-        </span>
-      )
-    }
-
-    return (
-      <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#cdecef] bg-[#eefbfd] px-2.5 py-1.5 text-[10px] font-bold text-[#087f91]">
-        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#19b7c8]" />
-        Upcoming
-      </span>
-    )
   }
 
   return (
-    <div className="relative w-full min-w-0 overflow-hidden pb-8">
 
-      <div className="pointer-events-none absolute -top-24 left-1/3 h-64 w-64 rounded-full bg-[#19b7c8]/10 blur-3xl" />
-      <div className="pointer-events-none absolute right-0 top-[420px] h-72 w-72 rounded-full bg-[#087f91]/5 blur-3xl" />
+    <AnimatedCard>
 
-      <div className="relative min-w-0">
+      <div className="flex items-center justify-between gap-2">
 
-        <header className="mb-6 flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+        <h2 className="text-sm font-semibold text-[#062c3b]">
 
-          <div className="min-w-0">
+          Patient Summary
 
-            <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[#d7edf0] bg-white/80 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#087f91] shadow-sm backdrop-blur-xl">
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  doctorData?.available
-                    ? 'animate-pulse bg-[#18a875]'
-                    : 'bg-[#e65d67]'
-                }`}
-              />
-              Doctor Portal
+        </h2>
+
+        <span className="rounded-md bg-[#edf8fa] px-2 py-1 text-[10px] font-medium text-[#087f91]">
+
+          Today
+
+        </span>
+
+      </div>
+
+
+      {/* FIXED CHART SIZE */}
+
+      <div
+
+        className="mx-auto my-4"
+
+        style={{
+          width: '170px',
+          maxWidth: '100%'
+        }}
+
+      >
+
+        <svg
+
+          viewBox="0 0 170 170"
+
+          width="170"
+
+          height="170"
+
+          style={{
+            display: 'block',
+            width: '100%',
+            height: 'auto'
+          }}
+
+          role="img"
+
+          aria-label={
+
+            ready
+
+              ? items.map(item =>
+                  `${item.label}: ${item.value}`
+                ).join(', ')
+
+              : 'Patient statistics unavailable'
+
+          }
+
+        >
+
+          <circle
+            cx="85"
+            cy="85"
+            r={radius}
+            fill="none"
+            stroke="#edf3f5"
+            strokeWidth="19"
+          />
+
+          <g transform="rotate(-90 85 85)">
+
+            {ready && segments
+              .filter(item => item.value > 0)
+              .map(item => (
+
+                <motion.circle
+
+                  key={item.id}
+
+                  cx="85"
+                  cy="85"
+                  r={radius}
+
+                  fill="none"
+
+                  stroke={item.color}
+
+                  strokeWidth={19}
+
+                  strokeDashoffset={-item.offset}
+
+                  initial={
+
+                    reducedMotion
+
+                      ? false
+
+                      : {
+                          strokeDasharray:
+                            `0 ${circumference}`
+                        }
+
+                  }
+
+                  animate={{
+
+                    strokeDasharray:
+                      `${item.length} ${circumference}`,
+
+                    strokeDashoffset:
+                      -item.offset,
+
+                    strokeWidth:
+
+                      active?.id === item.id
+                        ? 23
+                        : 19,
+
+                    opacity:
+
+                      !active || active.id === item.id
+                        ? 1
+                        : 0.22
+
+                  }}
+
+                  transition={{
+                    duration: reducedMotion ? 0 : 0.4
+                  }}
+
+                  className="cursor-pointer"
+
+                  onMouseEnter={() => setHovered(item.id)}
+
+                  onMouseLeave={() => setHovered(null)}
+
+                  onClick={() => toggle(item.id)}
+
+                />
+
+              ))}
+
+          </g>
+
+
+          <text
+            x="85"
+            y="86"
+            textAnchor="middle"
+            fontSize="32"
+            fontWeight="700"
+            fill="#062c3b"
+          >
+
+            {ready ? active?.value ?? total : '—'}
+
+          </text>
+
+          <text
+            x="85"
+            y="102"
+            textAnchor="middle"
+            fontSize="10"
+            fill="#64748b"
+          >
+
+            {ready
+              ? active?.label || 'Appointments'
+              : 'Unavailable'}
+
+          </text>
+
+        </svg>
+
+      </div>
+
+
+      {/* CLICKABLE LEGEND */}
+
+      <div className="space-y-1">
+
+        {items.map(item => (
+
+          <button
+
+            key={item.id}
+
+            type="button"
+
+            disabled={!ready}
+
+            aria-pressed={selected === item.id}
+
+            onClick={() => toggle(item.id)}
+
+            onMouseEnter={() => {
+
+              if (ready) setHovered(item.id)
+
+            }}
+
+            onMouseLeave={() => setHovered(null)}
+
+            className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs transition-colors hover:bg-[#edf8fa] ${
+
+              selected === item.id
+                ? 'bg-[#e1f3f5]'
+                : ''
+
+            }`}
+
+          >
+
+            <span
+
+              className="h-2.5 w-2.5 shrink-0 rounded-sm"
+
+              style={{
+                backgroundColor: item.color
+              }}
+
+            />
+
+            <span className="flex-1 text-left text-slate-600">
+
+              {item.label}
+
+            </span>
+
+            <span className="font-semibold tabular-nums text-[#062c3b]">
+
+              {ready ? item.value : '—'}
+
+            </span>
+
+          </button>
+
+        ))}
+
+      </div>
+
+      {ready && selected && (
+
+        <button
+
+          type="button"
+
+          className="mt-2 w-full rounded-md py-1.5 text-xs font-medium text-[#087f91] hover:bg-[#edf8fa]"
+
+          onClick={() => {
+
+            setSelected(null)
+            setHovered(null)
+
+          }}
+
+        >
+
+          View total
+
+        </button>
+
+      )}
+
+      {ready && total === 0 && (
+
+        <p className="mt-2 text-center text-xs text-slate-500">
+
+          No appointments today
+
+        </p>
+
+      )}
+
+    </AnimatedCard>
+
+  )
+
+}
+
+
+// ==========================================
+// ILLUSTRATED EMPTY STATE
+// ==========================================
+
+const EmptyState = ({
+  title,
+  description,
+  illustration = 'appointments'
+}) => (
+
+  <div className="flex min-h-[110px] flex-col items-center justify-center py-3 text-center">
+
+    <div
+
+      className="flex items-center justify-center overflow-hidden [&>.md-illustration]:!w-full [&>.md-illustration]:!max-w-full"
+
+      style={{
+        width: '90px',
+        height: '75px'
+      }}
+
+    >
+
+      <HealthcareIllustration type={illustration} />
+
+    </div>
+
+    <p className="mt-1 text-xs font-medium text-slate-600">
+
+      {title}
+
+    </p>
+
+    {description && (
+
+      <p className="mt-1 max-w-[200px] text-[11px] leading-relaxed text-slate-500">
+
+        {description}
+
+      </p>
+
+    )}
+
+  </div>
+
+)
+
+
+// ==========================================
+// TODAY'S SCHEDULE
+// ==========================================
+
+const TodaySchedule = ({
+  appointments,
+  ready,
+  loading,
+  onViewAll
+}) => (
+
+  <AnimatedCard delay={0.08}>
+
+    <div className="flex flex-wrap items-center justify-between gap-2">
+
+      <div>
+
+        <h2 className="text-sm font-semibold text-[#062c3b]">
+
+          Today's Schedule
+
+        </h2>
+
+        <p className="mt-1 text-xs text-slate-500">
+
+          {ready
+            ? `${appointments.length} appointments`
+            : 'Patient schedule'}
+
+        </p>
+
+      </div>
+
+      <button
+
+        type="button"
+
+        onClick={onViewAll}
+
+        className="flex items-center gap-1 text-xs font-medium text-[#087f91] hover:underline"
+
+      >
+
+        View all
+
+        <ArrowRight size={14} />
+
+      </button>
+
+    </div>
+
+    {ready && appointments.length > 0 ? (
+
+      <div
+
+        className="mt-3 overflow-y-auto"
+
+        style={{
+          maxHeight: '350px',
+          scrollbarWidth: 'thin'
+        }}
+
+      >
+
+        {appointments.map(patient => {
+
+          const status = getStatus(patient)
+
+          return (
+
+            <div
+
+              key={getPatientId(patient)}
+
+              className={`flex min-w-0 items-center gap-2 rounded-lg border-b border-[#edf3f5] px-1.5 py-3 transition-colors last:border-0 hover:bg-[#f0f8f9] ${
+
+                status === 'consulting'
+                  ? 'bg-[#edf8fa]'
+                  : ''
+
+              }`}
+
+            >
+
+              <PatientAvatar patient={patient} />
+
+              <div className="min-w-0 flex-1">
+
+                <p className="break-words text-xs font-semibold text-[#062c3b]">
+
+                  {getPatientName(patient)}
+
+                </p>
+
+                <p className="mt-1 text-[11px] text-slate-500">
+
+                  {getWindow(patient)}
+
+                </p>
+
+                {getToken(patient) !== 'Pending' && (
+
+                  <p className="mt-1 text-[10px] font-medium text-[#087f91]">
+
+                    {getToken(patient)}
+
+                  </p>
+
+                )}
+
+              </div>
+
+              <StatusBadge status={status} />
+
             </div>
 
-            <h1 className="break-words text-2xl font-black tracking-[-0.03em] text-[#082b3a] sm:text-3xl">
-              Good to see you, Dr. {doctorData?.name || 'Doctor'}
-            </h1>
+          )
 
-            <p className="mt-1.5 max-w-2xl text-sm leading-6 text-[#6c8188]">
-              Here's your practice overview and today's appointment activity.
+        })}
+
+      </div>
+
+    ) : (
+
+      <EmptyState
+
+        title={
+
+          loading
+
+            ? 'Loading schedule...'
+
+            : ready
+
+              ? 'No appointments today'
+
+              : 'Schedule unavailable'
+
+        }
+
+        description={
+
+          ready
+
+            ? 'New bookings will appear here.'
+
+            : undefined
+
+        }
+
+      />
+
+    )}
+
+  </AnimatedCard>
+
+)
+
+
+// ==========================================
+// CURRENT CONSULTATION
+// ==========================================
+
+const CurrentConsultation = ({
+  patient,
+  now,
+  ready,
+  loading
+}) => {
+
+  const reducedMotion = useReducedMotion()
+
+  return (
+
+    <AnimatedCard delay={0.12}>
+
+      <div className="flex items-center gap-2">
+
+        <Stethoscope size={18} className="text-[#087f91]" />
+
+        <h2 className="flex-1 text-sm font-semibold text-[#062c3b]">
+
+          Now Consulting
+
+        </h2>
+
+        {ready && patient && (
+
+          <motion.span
+
+            className="h-2 w-2 shrink-0 rounded-full bg-emerald-500"
+
+            animate={
+
+              reducedMotion
+                ? { opacity: 1 }
+                : { opacity: [1, 0.35, 1] }
+
+            }
+
+            transition={
+
+              reducedMotion
+                ? { duration: 0 }
+                : { duration: 2, repeat: Infinity }
+
+            }
+
+          />
+
+        )}
+
+      </div>
+
+      {ready && patient ? (
+
+        <motion.div
+
+          key={getPatientId(patient)}
+
+          initial={reducedMotion ? false : { opacity: 0 }}
+
+          animate={{ opacity: 1 }}
+
+          className="mt-3"
+
+        >
+
+          <p className="text-[11px] font-medium text-slate-500">
+
+            Current Token
+
+          </p>
+
+          <p className="mt-1 text-3xl font-bold tabular-nums text-[#087f91]">
+
+            {getToken(patient)}
+
+          </p>
+
+          <div className="mt-3 flex items-center gap-2">
+
+            <PatientAvatar patient={patient} />
+
+            <div className="min-w-0 flex-1">
+
+              <p className="break-words text-xs font-semibold text-[#062c3b]">
+
+                {getPatientName(patient)}
+
+              </p>
+
+              <p className="mt-1 text-[11px] text-slate-500">
+
+                {getWindow(patient)}
+
+              </p>
+
+            </div>
+
+          </div>
+
+          <div className="mt-3 rounded-lg border border-[#e0edef] bg-[#f2f8fa] p-3">
+
+            <div className="flex items-center gap-2 text-[#087f91]">
+
+              <Clock3 size={14} />
+
+              <span className="text-[11px] font-medium">
+
+                Elapsed time
+
+              </span>
+
+            </div>
+
+            <p className="mt-1 text-2xl font-bold tabular-nums text-[#062c3b]">
+
+              {getElapsedTime(
+                patient.consultationStartedAt,
+                now
+              )}
+
             </p>
 
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+        </motion.div>
 
-            <button
-              type="button"
-              onClick={() => navigate('/doctor-appointments')}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#cfe8eb] bg-white px-4 py-2.5 text-[10px] font-bold text-[#087f91] shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#e8f8fa]"
-            >
-              <Icon name="calendar" size={14} />
-              Appointments
-            </button>
+      ) : (
 
-            <button
-              type="button"
-              onClick={() => navigate('/doctor-profile')}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#087f91] px-4 py-2.5 text-[10px] font-bold text-white shadow-[0_10px_24px_rgba(8,127,145,0.18)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#056071]"
-            >
-              <Icon name="edit" size={14} />
-              Profile
-            </button>
+        <EmptyState
 
-          </div>
+          illustration="queue"
 
-        </header>
+          title={
+
+            loading
+
+              ? 'Loading consultation...'
+
+              : ready
+
+                ? 'No active consultation'
+
+                : 'Consultation unavailable'
+
+          }
+
+        />
+
+      )}
+
+    </AnimatedCard>
+
+  )
+
+}
 
 
-        <section
-          className={`mb-6 overflow-hidden rounded-[25px] border p-5 shadow-sm backdrop-blur-xl sm:p-6 ${
-            doctorData?.available
-              ? 'border-[#ccefe0] bg-gradient-to-r from-[#f4fcf8] via-white to-[#f3fbfd]'
-              : 'border-[#efd9dc] bg-gradient-to-r from-[#fff8f8] via-white to-[#f8fbfc]'
-          }`}
+// ==========================================
+// NEXT PATIENT
+// ==========================================
+
+const NextPatient = ({
+  patient,
+  queue,
+  ready,
+  loading
+}) => {
+
+  const reducedMotion = useReducedMotion()
+
+  return (
+
+    <motion.section
+
+      initial={
+
+        reducedMotion
+          ? false
+          : { opacity: 0, y: 10 }
+
+      }
+
+      animate={{ opacity: 1, y: 0 }}
+
+      transition={{
+        duration: reducedMotion ? 0 : 0.3
+      }}
+
+      className="min-w-0 rounded-xl border border-[#cce5e9] bg-[#eaf7f8] p-4"
+
+    >
+
+      <div className="flex items-center gap-2">
+
+        <Ticket size={18} className="text-[#087f91]" />
+
+        <h2 className="text-sm font-semibold text-[#062c3b]">
+
+          Next Patient
+
+        </h2>
+
+      </div>
+
+      {ready && patient ? (
+
+        <motion.div
+
+          key={getPatientId(patient)}
+
+          initial={reducedMotion ? false : { opacity: 0 }}
+
+          animate={{ opacity: 1 }}
+
+          className="mt-3"
+
         >
 
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <p className="text-[11px] text-slate-500">
 
-            <div className="flex min-w-0 items-center gap-4">
+            Next Token
 
-              <div
-                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${
-                  doctorData?.available
-                    ? 'bg-[#e7f8f0] text-[#18a875]'
-                    : 'bg-[#fff0f1] text-[#e65d67]'
-                }`}
-              >
-                <Icon
-                  name={doctorData?.available ? 'check' : 'clock'}
-                  size={21}
-                />
-              </div>
+          </p>
 
-              <div className="min-w-0">
-                <h2 className="break-words text-sm font-bold text-[#082b3a] sm:text-base">
-                  {doctorData?.available
-                    ? 'You are available for appointments'
-                    : 'You are currently unavailable'}
-                </h2>
+          <p className="mt-1 text-3xl font-bold text-[#087f91]">
 
-                <p className="mt-1 break-words text-[11px] leading-5 text-[#6c8188]">
-                  {doctorData?.available
-                    ? 'Patients can currently discover and book your available slots.'
-                    : 'Patients cannot currently book appointments until you become available.'}
-                </p>
-              </div>
+            {getToken(patient)}
+
+          </p>
+
+          <div className="mt-3 flex items-center gap-2">
+
+            <PatientAvatar patient={patient} />
+
+            <div className="min-w-0 flex-1">
+
+              <p className="break-words text-xs font-semibold text-[#062c3b]">
+
+                {getPatientName(patient)}
+
+              </p>
+
+              <p className="mt-1 text-[11px] text-slate-600">
+
+                {getWindow(patient)}
+
+              </p>
 
             </div>
-
-            <button
-              type="button"
-              onClick={changeAvailability}
-              className={`relative h-8 w-14 shrink-0 rounded-full border p-1 transition-all duration-300 focus:outline-none ${
-                doctorData?.available
-                  ? 'border-[#18a875] bg-[#18a875]'
-                  : 'border-[#cbd9dc] bg-[#dbe5e7]'
-              }`}
-              aria-label="Toggle doctor availability"
-            >
-              <span
-                className={`block h-6 w-6 rounded-full bg-white shadow-md transition-transform duration-300 ${
-                  doctorData?.available
-                    ? 'translate-x-6'
-                    : 'translate-x-0'
-                }`}
-              />
-            </button>
 
           </div>
 
-        </section>
+          <div className="mt-3 border-t border-[#cce5e9] pt-3">
 
+            {patient.requiresEarlyConsent === true ? (
 
-        <section className="mb-6 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-7">
+              <div className="flex items-center gap-2 text-xs font-medium text-amber-700">
 
-          {stats.map(stat => {
-            const style = toneStyles[stat.tone]
+                <AlertCircle size={15} />
 
-            return (
-              <div
-                key={stat.title}
-                className="group min-w-0 overflow-hidden rounded-[20px] border border-[#dceff2] bg-white/90 p-4 shadow-sm backdrop-blur-xl transition-all duration-400 hover:-translate-y-1 hover:border-[#bfe2e6] hover:shadow-[0_18px_40px_rgba(8,127,145,0.10)]"
-              >
-
-                <div className="flex items-start justify-between gap-3">
-
-                  <span className="min-w-0 break-words text-[10px] font-bold uppercase tracking-[0.06em] text-[#7c9096]">
-                    {stat.title}
-                  </span>
-
-                  <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 ${style.icon}`}
-                  >
-                    <Icon name={stat.icon} size={17} />
-                  </span>
-
-                </div>
-
-                <div className={`mt-4 text-2xl font-black ${style.value}`}>
-                  {stat.value}
-                </div>
-
-                <div className="mt-3 h-1 overflow-hidden rounded-full bg-[#edf3f4]">
-                  <span
-                    className={`block h-full w-1/2 rounded-full transition-all duration-700 group-hover:w-full ${style.bar}`}
-                  />
-                </div>
-
-              </div>
-            )
-          })}
-
-        </section>
-
-
-        <section className="mb-6 grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
-
-          <div className="min-w-0 overflow-hidden rounded-[25px] border border-[#dceff2] bg-white/90 shadow-[0_18px_50px_rgba(8,127,145,0.07)] backdrop-blur-xl">
-
-            <div className="border-b border-[#edf3f4] px-5 py-5 sm:px-6">
-
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-
-                <div className="min-w-0">
-                  <span className="text-[9px] font-bold uppercase tracking-[0.15em] text-[#087f91]">
-                    Priority
-                  </span>
-
-                  <h2 className="mt-1 text-lg font-black text-[#082b3a]">
-                    Next Appointment
-                  </h2>
-                </div>
-
-                <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#cdecef] bg-[#eefbfd] px-2.5 py-1.5 text-[9px] font-bold text-[#087f91]">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#19b7c8]" />
-                  Upcoming
-                </span>
+                Early consent required
 
               </div>
 
-            </div>
-
-            {upcomingAppointment ? (
-              <div className="p-5 sm:p-6">
-
-                <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-
-                  <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[20px] bg-[#eaf7f9] text-xl font-black text-[#087f91]">
-                    {upcomingAppointment.userData?.image ? (
-                      <img
-                        src={upcomingAppointment.userData.image}
-                        alt={upcomingAppointment.userData?.name || 'Patient'}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      (upcomingAppointment.userData?.name || 'P')
-                        .charAt(0)
-                        .toUpperCase()
-                    )}
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-
-                    <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#81949a]">
-                      Patient
-                    </p>
-
-                    <h3 className="mt-1 break-words text-xl font-black text-[#082b3a]">
-                      {upcomingAppointment.userData?.name || 'Patient'}
-                    </h3>
-
-                    <p className="mt-1 break-words text-xs text-[#7b8e94]">
-                      {upcomingAppointment.userData?.email || 'No email available'}
-                    </p>
-
-                    <div className="mt-4 flex flex-wrap gap-2">
-
-                      <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#f3f9fa] px-3 py-2 text-[10px] font-bold text-[#087f91]">
-                        <Icon name="calendar" size={12} />
-                        {upcomingAppointment.slotDate}
-                      </span>
-
-                      <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#f3f9fa] px-3 py-2 text-[10px] font-bold text-[#087f91]">
-                        <Icon name="clock" size={12} />
-                        {upcomingAppointment.slotTime}
-                      </span>
-
-                      {getPaymentStatus(upcomingAppointment)}
-
-                    </div>
-
-                  </div>
-
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => navigate('/doctor-appointments')}
-                  className="group mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#087f91] px-4 py-3 text-[10px] font-bold text-white transition-all duration-300 hover:bg-[#056071]"
-                >
-                  Open Appointment Management
-                  <Icon name="arrow" size={14} />
-                </button>
-
-              </div>
             ) : (
-              <div className="flex min-h-[210px] items-center justify-center px-5 py-10 text-center">
 
-                <div>
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eef9fa] text-[#087f91]">
-                    <Icon name="calendar" size={21} />
-                  </div>
+              <div className="flex items-center gap-2 text-xs font-medium text-[#087f91]">
 
-                  <h3 className="mt-4 text-sm font-bold text-[#082b3a]">
-                    No upcoming appointments
-                  </h3>
+                <CircleCheck size={15} />
 
-                  <p className="mt-1 max-w-sm text-[11px] leading-5 text-[#7c9096]">
-                    Your next available patient appointment will appear here.
-                  </p>
-                </div>
+                Next eligible patient
 
               </div>
+
             )}
 
           </div>
 
+        </motion.div>
 
-          <div className="min-w-0 rounded-[25px] border border-[#dceff2] bg-white/90 p-5 shadow-[0_18px_50px_rgba(8,127,145,0.07)] backdrop-blur-xl sm:p-6">
-
-            <div className="flex items-center justify-between gap-3">
-
-              <div>
-                <span className="text-[9px] font-bold uppercase tracking-[0.15em] text-[#087f91]">
-                  Payment Overview
-                </span>
-
-                <h2 className="mt-1 text-lg font-black text-[#082b3a]">
-                  Payments
-                </h2>
-              </div>
-
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#eaf9f8] text-[#168e89]">
-                <Icon name="wallet" size={18} />
-              </div>
-
-            </div>
-
-            <div className="mt-5 space-y-3">
-
-              <div className="rounded-2xl border border-[#e3eef0] bg-[#fbfdfe] p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[10px] font-bold text-[#71878e]">
-                    Online Paid
-                  </span>
-
-                  <strong className="text-sm font-black text-[#159164]">
-                    {onlinePaid.length}
-                  </strong>
-                </div>
-
-                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#edf3f4]">
-                  <div
-                    className="h-full rounded-full bg-[#18a875]"
-                    style={{
-                      width: `${appointments.length ? Math.min((onlinePaid.length / appointments.length) * 100, 100) : 0}%`
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-[#e3eef0] bg-[#fbfdfe] p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[10px] font-bold text-[#71878e]">
-                    Cash Payments
-                  </span>
-
-                  <strong className="text-sm font-black text-[#b87918]">
-                    {cashPayments.length}
-                  </strong>
-                </div>
-
-                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#edf3f4]">
-                  <div
-                    className="h-full rounded-full bg-[#e5a93d]"
-                    style={{
-                      width: `${appointments.length ? Math.min((cashPayments.length / appointments.length) * 100, 100) : 0}%`
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-[#e3eef0] bg-[#fbfdfe] p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[10px] font-bold text-[#71878e]">
-                    Pending
-                  </span>
-
-                  <strong className="text-sm font-black text-[#8061a7]">
-                    {pendingPayments.length}
-                  </strong>
-                </div>
-
-                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#edf3f4]">
-                  <div
-                    className="h-full rounded-full bg-[#9673c2]"
-                    style={{
-                      width: `${appointments.length ? Math.min((pendingPayments.length / appointments.length) * 100, 100) : 0}%`
-                    }}
-                  />
-                </div>
-              </div>
-
-            </div>
-
-          </div>
-
-        </section>
-
-
-        <section className="mb-6 min-w-0 overflow-hidden rounded-[25px] border border-[#dceff2] bg-white/90 shadow-[0_18px_50px_rgba(8,127,145,0.07)] backdrop-blur-xl">
-
-          <div className="flex flex-col gap-4 border-b border-[#edf3f4] px-5 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-
-            <div className="min-w-0">
-              <span className="text-[9px] font-bold uppercase tracking-[0.15em] text-[#087f91]">
-                Appointment Activity
-              </span>
-
-              <h2 className="mt-1 text-lg font-black text-[#082b3a]">
-                Recent Appointments
-              </h2>
-
-              <p className="mt-1 break-words text-[11px] leading-5 text-[#7c9096]">
-                Latest patient appointments and their current payment and appointment status.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => navigate('/doctor-appointments')}
-              className="group inline-flex w-fit items-center gap-2 rounded-xl border border-[#cfe8eb] bg-[#f5fbfc] px-4 py-2.5 text-[10px] font-bold text-[#087f91] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#19b7c8] hover:bg-[#e8f8fa]"
-            >
-              View all
-              <Icon name="arrow" size={14} />
-            </button>
-
-          </div>
-
-
-          {recentAppointments.length === 0 ? (
-            <div className="px-5 py-16 text-center">
-
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#eef9fa] text-[#087f91]">
-                <Icon name="calendar" size={23} />
-              </div>
-
-              <h3 className="mt-4 text-sm font-bold text-[#082b3a]">
-                No appointments yet
-              </h3>
-
-              <p className="mx-auto mt-1 max-w-sm text-[11px] leading-5 text-[#7c9096]">
-                Patient appointments will appear here once they are booked.
-              </p>
-
-            </div>
-          ) : (
-            <>
-              <div className="hidden overflow-hidden xl:block">
+      ) : (
 
-                <table className="w-full table-fixed">
+        <EmptyState
 
-                  <thead>
-                    <tr className="border-b border-[#edf3f4] bg-[#f8fcfd]">
+          illustration="appointments"
 
-                      <th className="w-[28%] px-5 py-3 text-left text-[9px] font-bold uppercase tracking-[0.08em] text-[#7c9096]">
-                        Patient
-                      </th>
+          title={
 
-                      <th className="w-[15%] px-3 py-3 text-left text-[9px] font-bold uppercase tracking-[0.08em] text-[#7c9096]">
-                        Date
-                      </th>
+            loading
 
-                      <th className="w-[14%] px-3 py-3 text-left text-[9px] font-bold uppercase tracking-[0.08em] text-[#7c9096]">
-                        Time
-                      </th>
+              ? 'Loading queue...'
 
-                      <th className="w-[19%] px-3 py-3 text-left text-[9px] font-bold uppercase tracking-[0.08em] text-[#7c9096]">
-                        Payment
-                      </th>
+              : !ready
 
-                      <th className="w-[24%] px-3 py-3 text-left text-[9px] font-bold uppercase tracking-[0.08em] text-[#7c9096]">
-                        Status
-                      </th>
+                ? 'Queue unavailable'
 
-                    </tr>
-                  </thead>
+                : queue?.doctorAvailable !== true
 
-                  <tbody>
+                  ? 'Doctor unavailable'
 
-                    {recentAppointments.map(item => (
-                      <tr
-                        key={item._id}
-                        className="border-b border-[#f0f4f5] transition-colors duration-300 last:border-b-0 hover:bg-[#f8fcfd]"
-                      >
+                  : queue?.queueStatus !== 'active'
 
-                        <td className="px-5 py-4">
+                    ? 'Queue is not active'
 
-                          <div className="flex min-w-0 items-center gap-3">
+                    : 'No eligible patients'
 
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#eaf7f9] text-xs font-bold text-[#087f91]">
-                              {item.userData?.image ? (
-                                <img
-                                  src={item.userData.image}
-                                  alt={item.userData?.name || 'Patient'}
-                                  className="h-full w-full object-cover"
-                                />
-                              ) : (
-                                (item.userData?.name || 'P')
-                                  .charAt(0)
-                                  .toUpperCase()
-                              )}
-                            </div>
+          }
 
-                            <div className="min-w-0">
-                              <strong className="block break-words text-xs font-bold text-[#082b3a]">
-                                {item.userData?.name || 'Patient'}
-                              </strong>
+        />
 
-                              <small className="mt-0.5 block break-words text-[10px] leading-4 text-[#8a9a9f]">
-                                {item.userData?.email || 'No email available'}
-                              </small>
-                            </div>
+      )}
 
-                          </div>
+    </motion.section>
 
-                        </td>
+  )
 
-                        <td className="px-3 py-4">
-                          <span className="break-words text-[11px] font-semibold text-[#526d75]">
-                            {item.slotDate}
-                          </span>
-                        </td>
+}
 
-                        <td className="px-3 py-4">
-                          <span className="inline-flex rounded-lg bg-[#f3f9fa] px-2.5 py-1.5 text-[10px] font-bold text-[#087f91]">
-                            {item.slotTime}
-                          </span>
-                        </td>
 
-                        <td className="px-3 py-4">
-                          {getPaymentStatus(item)}
-                        </td>
+// ==========================================
+// MAIN DOCTOR DASHBOARD
+// ==========================================
 
-                        <td className="px-3 py-4">
-                          {getAppointmentStatus(item)}
-                        </td>
+const DoctorDashboard = () => {
 
-                      </tr>
-                    ))}
+  const navigate = useNavigate()
 
-                  </tbody>
+  const reducedMotion = useReducedMotion()
 
-                </table>
+  const {
+    dToken,
+    backendUrl,
+    doctorData
+  } = useContext(DoctorContext)
 
-              </div>
+  const apiUrl = String(
 
+    backendUrl ||
+    import.meta.env.VITE_BACKEND_URL ||
+    ''
 
-              <div className="grid gap-3 p-4 sm:p-5 xl:hidden">
+  ).replace(/\/+$/, '')
 
-                {recentAppointments.map(item => (
-                  <div
-                    key={item._id}
-                    className="min-w-0 rounded-2xl border border-[#e3eef0] bg-[#fbfdfe] p-4 transition-all duration-300 hover:border-[#c8e4e8] hover:bg-white hover:shadow-sm"
-                  >
+  const [snapshot, setSnapshot] = useState(null)
 
-                    <div className="flex min-w-0 items-start justify-between gap-3">
+  const [error, setError] = useState(null)
 
-                      <div className="flex min-w-0 items-center gap-3">
+  const [loading, setLoading] = useState(true)
 
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#eaf7f9] text-xs font-bold text-[#087f91]">
-                          {item.userData?.image ? (
-                            <img
-                              src={item.userData.image}
-                              alt={item.userData?.name || 'Patient'}
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            (item.userData?.name || 'P')
-                              .charAt(0)
-                              .toUpperCase()
-                          )}
-                        </div>
+  const [refreshKey, setRefreshKey] = useState(0)
 
-                        <div className="min-w-0">
+  const [now, setNow] = useState(Date.now())
 
-                          <strong className="block break-words text-xs font-bold text-[#082b3a]">
-                            {item.userData?.name || 'Patient'}
-                          </strong>
+  const today = getToday(now)
 
-                          <span className="mt-0.5 block break-words text-[10px] leading-4 text-[#8a9a9f]">
-                            {item.userData?.email || 'No email available'}
-                          </span>
+  const doctorId = doctorData?._id || ''
 
-                        </div>
+  const sessionKey = `${apiUrl}|${dToken}|${today}|${doctorId}`
 
-                      </div>
 
-                      <div className="shrink-0">
-                        {getAppointmentStatus(item)}
-                      </div>
+  // ========================================
+  // LIVE CONSULTATION TIMER
+  // ========================================
 
-                    </div>
+  useEffect(() => {
 
+    const timer = setInterval(() => {
 
-                    <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+      setNow(Date.now())
 
-                      <div className="rounded-xl bg-white p-3">
-                        <span className="block text-[9px] font-bold uppercase tracking-wide text-[#9aa8ac]">
-                          Date
-                        </span>
+    }, 1000)
 
-                        <span className="mt-1 block break-words text-[10px] font-bold text-[#526d75]">
-                          {item.slotDate}
-                        </span>
-                      </div>
+    return () => clearInterval(timer)
 
-                      <div className="rounded-xl bg-white p-3">
-                        <span className="block text-[9px] font-bold uppercase tracking-wide text-[#9aa8ac]">
-                          Time
-                        </span>
+  }, [])
 
-                        <span className="mt-1 inline-flex rounded-md bg-[#eef9fa] px-2 py-1 text-[10px] font-bold text-[#087f91]">
-                          {item.slotTime}
-                        </span>
-                      </div>
 
-                      <div className="col-span-2 rounded-xl bg-white p-3 sm:col-span-1">
+  // ========================================
+  // LOAD AUTHENTICATED QUEUE
+  // ========================================
 
-                        <span className="block text-[9px] font-bold uppercase tracking-wide text-[#9aa8ac]">
-                          Payment
-                        </span>
+  useEffect(() => {
 
-                        <div className="mt-1">
-                          {getPaymentStatus(item)}
-                        </div>
+    setSnapshot(null)
+    setError(null)
+    setLoading(true)
 
-                      </div>
+    if (!dToken || !apiUrl) {
 
-                    </div>
+      setLoading(false)
 
-                  </div>
-                ))}
+      return
 
-              </div>
-            </>
-          )}
+    }
 
-        </section>
+    let disposed = false
 
+    let inFlight = false
 
-        <section className="grid min-w-0 gap-3 md:grid-cols-3">
+    let controller = null
 
-          <button
-            type="button"
-            onClick={() => navigate('/doctor-appointments')}
-            className="group min-w-0 rounded-[20px] border border-[#dceff2] bg-white/90 p-5 text-left shadow-sm backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-[#bfe2e6] hover:shadow-[0_16px_35px_rgba(8,127,145,0.09)]"
+    const loadQueue = async () => {
+
+      if (disposed || inFlight) return
+
+      inFlight = true
+
+      controller = new AbortController()
+
+      try {
+
+        const { data } = await axios.get(
+
+          `${apiUrl}/api/queue/doctor/${encodeURIComponent(today)}`,
+
+          {
+
+            headers: {
+              dtoken: dToken
+            },
+
+            signal: controller.signal,
+
+            timeout: 15000
+
+          }
+
+        )
+
+        if (disposed) return
+
+        if (
+
+          data?.success !== true ||
+
+          data.slotDate !== today ||
+
+          !Array.isArray(data.appointments) ||
+
+          !data.doctorId ||
+
+          (
+
+            doctorId &&
+
+            String(data.doctorId).toLowerCase() !==
+            String(doctorId).toLowerCase()
+
+          )
+
+        ) {
+
+          throw new Error('Invalid doctor queue response')
+
+        }
+
+        setSnapshot({
+
+          key: sessionKey,
+
+          data,
+
+          syncedAt: Date.now()
+
+        })
+
+        setError(null)
+
+      } catch (err) {
+
+        if (disposed || axios.isCancel(err)) {
+          return
+        }
+
+        if ([401, 403].includes(err.response?.status)) {
+
+          setSnapshot(null)
+
+        }
+
+        setError({
+
+          key: sessionKey,
+
+          message: 'Unable to synchronize patient information.'
+
+        })
+
+      } finally {
+
+        inFlight = false
+
+        if (!disposed) {
+
+          setLoading(false)
+
+        }
+
+      }
+
+    }
+
+    void loadQueue()
+
+    const interval = setInterval(() => {
+
+      if (!document.hidden) {
+
+        void loadQueue()
+
+      }
+
+    }, REFRESH_INTERVAL)
+
+    const handleVisibility = () => {
+
+      if (!document.hidden) {
+
+        void loadQueue()
+
+      }
+
+    }
+
+    document.addEventListener(
+      'visibilitychange',
+      handleVisibility
+    )
+
+    window.addEventListener(
+      'online',
+      handleVisibility
+    )
+
+    return () => {
+
+      disposed = true
+
+      controller?.abort()
+
+      clearInterval(interval)
+
+      document.removeEventListener(
+        'visibilitychange',
+        handleVisibility
+      )
+
+      window.removeEventListener(
+        'online',
+        handleVisibility
+      )
+
+    }
+
+  }, [
+    apiUrl,
+    dToken,
+    today,
+    doctorId,
+    sessionKey,
+    refreshKey
+  ])
+
+
+  // ========================================
+  // VALIDATE QUEUE SNAPSHOT
+  // ========================================
+
+  const currentSnapshot =
+
+    snapshot?.key === sessionKey
+      ? snapshot
+      : null
+
+  const queue = currentSnapshot?.data
+
+  const currentError =
+
+    error?.key === sessionKey
+      ? error.message
+      : ''
+
+  const stale =
+
+    !currentSnapshot ||
+
+    now - currentSnapshot.syncedAt > STALE_LIMIT
+
+  const ready = Boolean(
+
+    queue &&
+
+    !stale &&
+
+    !currentError &&
+
+    queue.queueConsistent === true
+
+  )
+
+  const appointments = ready
+    ? queue.appointments
+    : []
+
+
+  // ========================================
+  // STATISTICS
+  // ========================================
+
+  const counts = {
+
+    scheduled: 0,
+    waiting: 0,
+    consulting: 0,
+    completed: 0,
+    cancelled: 0,
+    no_show: 0,
+    unknown: 0
+
+  }
+
+  appointments.forEach(patient => {
+
+    counts[getStatus(patient)] += 1
+
+  })
+
+
+  // ========================================
+  // CURRENT PATIENT
+  // ========================================
+
+  const currentPatient = appointments.find(
+
+    patient => getStatus(patient) === 'consulting'
+
+  )
+
+
+  // ========================================
+  // NEXT ELIGIBLE PATIENT
+  // ========================================
+
+  const nextPatient =
+
+    ready &&
+
+    queue?.queueStatus === 'active' &&
+
+    queue?.doctorAvailable === true &&
+
+    queue?.nextEligibleAppointmentId
+
+      ? appointments.find(patient =>
+
+          getPatientId(patient) ===
+
+            String(queue.nextEligibleAppointmentId) &&
+
+          getStatus(patient) === 'waiting' &&
+
+          patient.eligible === true &&
+
+          patient.payment === true
+
+        )
+
+      : null
+
+
+  // ========================================
+  // SORT TODAY'S SCHEDULE
+  // ========================================
+
+  const schedule = [...appointments].sort((a, b) => {
+
+    const first = getSlotMinutes(a)
+
+    const second = getSlotMinutes(b)
+
+    if (first !== second) {
+
+      return first < second ? -1 : 1
+
+    }
+
+    return getPatientName(a).localeCompare(
+      getPatientName(b)
+    )
+
+  })
+
+
+  // ========================================
+  // DOCTOR NAME
+  // ========================================
+
+  const doctorName = doctorData?.name
+
+    ? /^dr\.?\s/i.test(doctorData.name)
+
+      ? doctorData.name
+
+      : `Dr. ${doctorData.name}`
+
+    : 'Doctor'
+
+
+  // ========================================
+  // FINAL DASHBOARD UI
+  // ========================================
+
+  return (
+
+    <motion.div
+
+      initial={
+
+        reducedMotion
+          ? false
+          : { opacity: 0, y: 8 }
+
+      }
+
+      animate={{
+        opacity: 1,
+        y: 0
+      }}
+
+      transition={{
+        duration: reducedMotion ? 0 : 0.3
+      }}
+
+      className="flex w-full min-w-0 flex-col gap-3 bg-[#f4f8fa] p-3 pb-20 sm:p-4"
+
+    >
+
+
+      {/* ==================================
+          TOP HEADER
+      ================================== */}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+
+        <div>
+
+          <h2 className="text-base font-semibold text-[#062c3b]">
+
+            Dashboard
+
+          </h2>
+
+          <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+
+            <CalendarDays size={13} />
+
+            {formatDate(now)}
+
+          </p>
+
+        </div>
+
+
+        <div className="flex items-center gap-3">
+
+          <div
+
+            role="status"
+
+            className="flex items-center gap-2 text-xs"
+
           >
 
-            <div className="flex items-start gap-4">
+            <span className={`h-2 w-2 rounded-full ${
 
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#e8f8fa] text-[#087f91] transition-transform duration-300 group-hover:scale-105">
-                <Icon name="calendar" size={19} />
-              </div>
+              ready
+                ? 'bg-emerald-500'
+                : 'bg-slate-400'
 
-              <div className="min-w-0 flex-1">
+            }`} />
 
-                <span className="text-[9px] font-bold uppercase tracking-wide text-[#8a9a9f]">
-                  Today's schedule
-                </span>
+            <span className={
 
-                <strong className="mt-1 block break-words text-sm font-bold text-[#082b3a]">
-                  {todayAppointments.length} appointment
-                  {todayAppointments.length !== 1 ? 's' : ''}
-                </strong>
+              ready
+                ? 'text-emerald-700'
+                : 'text-slate-500'
 
-                <p className="mt-1 text-[10px] leading-4 text-[#8a9a9f]">
-                  Open your full appointment schedule.
-                </p>
+            }>
 
-              </div>
+              {loading
 
-              <Icon name="arrow" size={15} />
+                ? 'Connecting'
 
-            </div>
+                : ready
 
-          </button>
+                  ? 'Auto refresh'
 
+                  : 'Unavailable'}
 
-          <button
-            type="button"
-            onClick={() => navigate('/doctor-profile')}
-            className="group min-w-0 rounded-[20px] border border-[#dceff2] bg-white/90 p-5 text-left shadow-sm backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-[#bfe2e6] hover:shadow-[0_16px_35px_rgba(8,127,145,0.09)]"
-          >
-
-            <div className="flex items-start gap-4">
-
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#edf5fc] text-[#397bad] transition-transform duration-300 group-hover:scale-105">
-                <Icon name="user" size={19} />
-              </div>
-
-              <div className="min-w-0 flex-1">
-
-                <span className="text-[9px] font-bold uppercase tracking-wide text-[#8a9a9f]">
-                  Professional profile
-                </span>
-
-                <strong className="mt-1 block break-words text-sm font-bold text-[#082b3a]">
-                  Keep your details updated
-                </strong>
-
-                <p className="mt-1 text-[10px] leading-4 text-[#8a9a9f]">
-                  Update speciality, fees and professional information.
-                </p>
-
-              </div>
-
-              <Icon name="arrow" size={15} />
-
-            </div>
-
-          </button>
-
-
-          <button
-            type="button"
-            onClick={changeAvailability}
-            className="group min-w-0 rounded-[20px] border border-[#dceff2] bg-white/90 p-5 text-left shadow-sm backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-[#bfe2e6] hover:shadow-[0_16px_35px_rgba(8,127,145,0.09)]"
-          >
-
-            <div className="flex items-start gap-4">
-
-              <div
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-105 ${
-                  doctorData?.available
-                    ? 'bg-[#effbf6] text-[#18a875]'
-                    : 'bg-[#fff3f4] text-[#e65d67]'
-                }`}
-              >
-                <Icon name="activity" size={19} />
-              </div>
-
-              <div className="min-w-0 flex-1">
-
-                <span className="text-[9px] font-bold uppercase tracking-wide text-[#8a9a9f]">
-                  Availability
-                </span>
-
-                <strong
-                  className={`mt-1 block break-words text-sm font-bold ${
-                    doctorData?.available
-                      ? 'text-[#16835d]'
-                      : 'text-[#c45460]'
-                  }`}
-                >
-                  {doctorData?.available
-                    ? 'Currently available'
-                    : 'Currently unavailable'}
-                </strong>
-
-                <p className="mt-1 text-[10px] leading-4 text-[#8a9a9f]">
-                  Toggle whether patients can book you.
-                </p>
-
-              </div>
-
-            </div>
-
-          </button>
-
-        </section>
-
-
-        <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-[#dceff2] bg-white/70 px-4 py-3 backdrop-blur-xl">
-
-          <div className="flex min-w-0 items-center gap-2">
-
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#e8f8fa] text-[#087f91]">
-              <Icon name="shield" size={13} />
             </span>
 
-            <span className="break-words text-[10px] font-semibold leading-4 text-[#71878e]">
-              MediAssist secure doctor workspace
-            </span>
-
           </div>
 
-          <span className="shrink-0 text-[9px] font-bold text-[#9aa8ac]">
-            {activeAppointments.length} active
-          </span>
+          <motion.button
+
+            type="button"
+
+            aria-label="Refresh dashboard"
+
+            title="Refresh dashboard"
+
+            whileTap={
+
+              reducedMotion
+                ? undefined
+                : { scale: 0.94 }
+
+            }
+
+            disabled={loading || !dToken}
+
+            onClick={() => setRefreshKey(value => value + 1)}
+
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#dce8eb] bg-white text-[#087f91] transition-colors hover:bg-[#edf8fa] disabled:opacity-50"
+
+          >
+
+            <RefreshCw
+
+              size={16}
+
+              className={
+
+                loading && !reducedMotion
+
+                  ? 'animate-spin'
+
+                  : ''
+
+              }
+
+            />
+
+          </motion.button>
 
         </div>
 
       </div>
-    </div>
+
+
+      {/* ==================================
+          WELCOME BANNER
+      ================================== */}
+
+      <PageHeader
+
+        eyebrow="Your Clinical Workspace"
+
+        title={`${getGreeting(now)}, ${doctorName}!`}
+
+        description={
+
+          ready
+
+            ? `You have ${appointments.length} appointment${
+                appointments.length === 1 ? '' : 's'
+              } today.`
+
+            : 'Your daily consultation overview.'
+
+        }
+
+        illustration="dashboard"
+
+      >
+
+        <motion.button
+
+          type="button"
+
+          whileHover={
+
+            reducedMotion
+              ? undefined
+              : { scale: 1.025 }
+
+          }
+
+          whileTap={
+
+            reducedMotion
+              ? undefined
+              : { scale: 0.97 }
+
+          }
+
+          onClick={() => navigate('/doctor-appointments')}
+
+          className="inline-flex items-center gap-2 rounded-lg bg-[#087f91] px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#066b7a]"
+
+        >
+
+          View Schedule
+
+          <ArrowRight size={15} />
+
+        </motion.button>
+
+      </PageHeader>
+
+
+      {/* ==================================
+          IMPORTANT WARNINGS
+      ================================== */}
+
+      {!loading && !ready && (
+
+        <div
+
+          role="alert"
+
+          className="flex items-center gap-2 rounded-lg border border-amber-100 bg-amber-50 p-3 text-xs text-amber-700"
+
+        >
+
+          <AlertCircle size={17} className="shrink-0" />
+
+          {currentError ||
+
+            (!apiUrl
+
+              ? 'Backend URL is not configured.'
+
+              : queue && queue.queueConsistent !== true
+
+                ? 'Queue verification required.'
+
+                : 'Patient information is temporarily unavailable.')}
+
+        </div>
+
+      )}
+
+
+      {/* ==================================
+          THREE STATISTIC CARDS
+      ================================== */}
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+
+        <StatCard
+
+          label="Today's Appointments"
+
+          value={ready ? appointments.length : null}
+
+          icon={CalendarDays}
+
+          color="#087f91"
+
+          background="#e1f3f5"
+
+        />
+
+        <StatCard
+
+          label="Waiting"
+
+          value={ready ? counts.waiting : null}
+
+          icon={Users}
+
+          color="#b45309"
+
+          background="#fff4df"
+
+          delay={0.06}
+
+        />
+
+        <StatCard
+
+          label="Completed"
+
+          value={ready ? counts.completed : null}
+
+          icon={CircleCheck}
+
+          color="#059669"
+
+          background="#e6f7ef"
+
+          delay={0.12}
+
+        />
+
+      </div>
+
+
+      {/* ==================================
+          RESPONSIVE THREE-COLUMN DASHBOARD
+      ================================== */}
+
+      <div className="grid min-w-0 grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.3fr)_minmax(0,0.85fr)]">
+
+
+        {/* COLUMN 1 — PATIENT SUMMARY */}
+
+        <PatientChart
+
+          counts={counts}
+
+          ready={ready}
+
+        />
+
+
+        {/* COLUMN 2 — TODAY'S SCHEDULE */}
+
+        <TodaySchedule
+
+          appointments={schedule}
+
+          ready={ready}
+
+          loading={loading}
+
+          onViewAll={() =>
+
+            navigate('/doctor-appointments')
+
+          }
+
+        />
+
+
+        {/* COLUMN 3 — LIVE CONSULTATIONS */}
+
+        <div className="grid min-w-0 grid-cols-1 gap-3 md:col-span-2 md:grid-cols-2 xl:col-span-1 xl:grid-cols-1">
+
+          <CurrentConsultation
+
+            patient={currentPatient}
+
+            now={now}
+
+            ready={ready}
+
+            loading={loading}
+
+          />
+
+          <NextPatient
+
+            patient={nextPatient}
+
+            queue={queue}
+
+            ready={ready}
+
+            loading={loading}
+
+          />
+
+        </div>
+
+      </div>
+
+
+      {/* ==================================
+          LIVE QUEUE SHORTCUT
+      ================================== */}
+
+      <button
+
+        type="button"
+
+        onClick={() => navigate('/doctor-live-queue')}
+
+        className="flex items-center justify-between gap-3 rounded-xl border border-[#dce8eb] bg-white p-3 text-left transition-colors hover:border-[#b7dce1] hover:bg-[#edf8fa]"
+
+      >
+
+        <div className="flex items-center gap-3">
+
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#e1f3f5] text-[#087f91]">
+
+            <Activity size={18} />
+
+          </div>
+
+          <div>
+
+            <p className="text-xs font-semibold text-[#062c3b]">
+
+              Live Consultation Queue
+
+            </p>
+
+            <p className="mt-1 text-[11px] text-slate-500">
+
+              View patient flow and consultation windows
+
+            </p>
+
+          </div>
+
+        </div>
+
+        <ArrowRight
+
+          size={17}
+
+          className="shrink-0 text-[#087f91]"
+
+        />
+
+      </button>
+
+
+      {/* ==================================
+          LAST SYNCHRONIZATION
+      ================================== */}
+
+      {ready && (
+
+        <p className="text-right text-[11px] text-slate-500">
+
+          Last updated: {
+
+            new Intl.DateTimeFormat('en-IN', {
+
+              timeZone: TIMEZONE,
+
+              hour: '2-digit',
+
+              minute: '2-digit',
+
+              second: '2-digit'
+
+            }).format(currentSnapshot.syncedAt)
+
+          } IST
+
+        </p>
+
+      )}
+
+    </motion.div>
+
   )
+
 }
 
 export default DoctorDashboard

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -10,7 +10,7 @@
 
 * {
   box-sizing: border-box;
-  font-family: 'Outfit', sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Outfit', sans-serif;
 }
 
 html {
@@ -20,8 +20,8 @@ html {
 body {
   margin: 0;
   min-width: 320px;
-  background: #f3fbfd;
-  color: #082b3a;
+  background: #f8fafb;
+  color: #061822;
 }
 
 button,
@@ -1028,4 +1028,111 @@ img {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* =========================================================
+   MEDIASSIST DOCTOR WORKSPACE
+   ========================================================= */
+
+.medi-doctor-layout {
+  width: 100%;
+  min-height: 100dvh;
+  background: #f4f8fa;
+  color: #062c3b;
+}
+
+
+/* Compact dashboard spacing */
+
+.medi-doctor-layout .doctor-dashboard {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 16px;
+}
+
+
+/* Compact sidebar scrollbar */
+
+.medi-doctor-layout .medi-sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #d5e5e8 transparent;
+}
+
+
+.medi-doctor-layout .medi-sidebar-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+
+.medi-doctor-layout .medi-sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+
+.medi-doctor-layout .medi-sidebar-scroll::-webkit-scrollbar-thumb {
+  background: #d5e5e8;
+  border-radius: 20px;
+}
+
+
+/* Patient schedule scrollbar */
+
+.medi-doctor-layout .doctor-dashboard ::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+
+.medi-doctor-layout .doctor-dashboard ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+
+.medi-doctor-layout .doctor-dashboard ::-webkit-scrollbar-thumb {
+  background: #d0e3e6;
+  border-radius: 20px;
+}
+
+
+/* Keyboard accessibility */
+
+.medi-doctor-layout button:focus-visible,
+.medi-doctor-layout a:focus-visible {
+  outline: 2px solid #087f91;
+  outline-offset: 3px;
+}
+
+
+/* Disabled buttons */
+
+.medi-doctor-layout button:disabled {
+  cursor: not-allowed;
+}
+
+
+/* Mobile responsive spacing */
+
+@media (max-width: 640px) {
+
+  .medi-doctor-layout .doctor-dashboard {
+    padding: 12px;
+    padding-bottom: 80px;
+  }
+
+}
+
+
+/* Reduced motion accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .medi-doctor-layout *,
+  .medi-doctor-layout *::before,
+  .medi-doctor-layout *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
 }

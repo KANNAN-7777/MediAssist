@@ -871,9 +871,7 @@ const QueueTracker = ({
   // MINIMAL USER INTERFACE
   // ========================================
 return (
-
-  <section className="mt-3 space-y-2 rounded-xl border border-[#dceff2] bg-[#edf8fa] p-3">
-
+  <section className="mt-3 space-y-3 rounded-2xl border border-[#e2eaed] bg-[#f8fafb] p-4 shadow-sm">
     <QueueNotification
       key={appointmentId}
       appointmentId={appointmentId}
@@ -883,46 +881,32 @@ return (
     />
 
     {/* Live Queue Header */}
-
-    <div className="flex items-center justify-between gap-2">
-
-      <div className="flex items-center gap-1.5">
-
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          className="h-4 w-4 text-[#087f91]"
-          aria-hidden="true"
-        >
-          <path d="M2 12h5l3-8 4 16 3-8h5" />
-        </svg>
-
-        <h3 className="text-xs font-semibold text-[#087f91]">
-          Live Queue
+    <div className="flex items-center justify-between gap-2 border-b border-[#edf3f5] pb-2.5">
+      <div className="flex items-center gap-2">
+        <span className="relative flex h-2 w-2">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#0d9468] opacity-75" />
+          <span className="relative inline-flex rounded-full h-2 w-2 bg-[#0d9468]" />
+        </span>
+        <h3 className="text-xs font-bold text-[#061822] tracking-wide uppercase">
+          Live OPD Queue Tracker
         </h3>
-
       </div>
 
       <div className="flex items-center gap-2">
-
-        <span className={`flex items-center gap-1 text-[10px] font-medium ${
+        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${
           stale
-            ? 'text-amber-600'
+            ? 'bg-[#fef3c7] text-[#b45309]'
             : connected
-              ? 'text-emerald-600'
-              : 'text-[#6c8188]'
+              ? 'bg-[#ecfdf5] text-[#047857]'
+              : 'bg-[#f0f4f6] text-[#58717d]'
         }`}>
-
           <span className={`h-1.5 w-1.5 rounded-full ${
             stale
-              ? 'bg-amber-400'
+              ? 'bg-[#d97706]'
               : connected
-                ? 'bg-emerald-500'
-                : 'bg-[#087f91]'
+                ? 'bg-[#0d9468]'
+                : 'bg-[#0d8a9d]'
           }`} />
-
           {loading && !queue
             ? 'Connecting'
             : stale
@@ -930,9 +914,8 @@ return (
               : permanentlyFinished
                 ? 'Ended'
                 : connected
-                  ? 'Live'
+                  ? 'Real-Time Sync'
                   : 'Auto refresh'}
-
         </span>
 
         <button
@@ -941,14 +924,13 @@ return (
           onClick={() => refreshRef.current?.()}
           aria-label="Refresh live queue"
           title="Refresh queue"
-          className="rounded-md p-1 text-[#087f91] transition hover:bg-[#ddf3f6] disabled:opacity-40"
+          className="rounded-lg p-1 text-[#0d8a9d] hover:bg-[#eefafc] transition disabled:opacity-40"
         >
-
           <svg
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.8"
+            strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
             className="h-3.5 w-3.5"
@@ -956,92 +938,61 @@ return (
           >
             <path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7" />
           </svg>
-
         </button>
-
       </div>
-
     </div>
 
-
     {/* Compact Queue Information */}
-
     {loading && !queue ? (
-
-      <p className="py-3 text-center text-xs text-[#6c8188]">
-        Loading queue...
+      <p className="py-3 text-center text-xs text-[#58717d]">
+        Loading live queue status...
       </p>
-
     ) : stale ? (
-
       <p
         role="alert"
-        className="rounded-md bg-amber-50 p-2 text-xs text-amber-700"
+        className="rounded-xl bg-[#fef3c7] p-2.5 text-xs text-[#b45309] font-medium"
       >
-        Queue unavailable. Please refresh.
+        Queue temporarily unavailable. Please refresh.
       </p>
-
     ) : queue && !isFinished ? (
-
       <>
-
         <div
           aria-live="polite"
-          className="grid grid-cols-3 divide-x divide-[#cce5e9] py-2"
+          className="grid grid-cols-3 divide-x divide-[#e2eaed] py-2 bg-white rounded-xl border border-[#e2eaed]"
         >
-
           {/* Patient Token */}
-
-          <div className="min-w-0 px-1 text-center">
-
-            <p className="text-[10px] text-[#6c8188]">
+          <div className="min-w-0 px-2 text-center">
+            <p className="text-[10px] font-bold text-[#58717d] uppercase tracking-wider">
               Your Token
             </p>
-
-            <p className="mt-1 break-words text-base font-bold text-[#062c3b]">
+            <p className="mt-1 break-words text-base font-extrabold text-[#061822] tabular-nums">
               {queue.token || 'Pending'}
             </p>
-
           </div>
-
 
           {/* Current Serving Token */}
-
-          <div className="min-w-0 px-1 text-center">
-
-            <p className="text-[10px] text-[#6c8188]">
+          <div className="min-w-0 px-2 text-center">
+            <p className="text-[10px] font-bold text-[#58717d] uppercase tracking-wider">
               Now Serving
             </p>
-
-            <p className="mt-1 text-base font-bold text-[#062c3b]">
+            <p className="mt-1 text-base font-extrabold text-[#0d8a9d] tabular-nums">
               {nowServing || '—'}
             </p>
-
           </div>
 
-
           {/* Actual Queue Position or Booking Count */}
-
-          <div className="min-w-0 px-1 text-center">
-
-            <p className="text-[10px] text-[#6c8188]">
-
+          <div className="min-w-0 px-2 text-center">
+            <p className="text-[10px] font-bold text-[#58717d] uppercase tracking-wider">
               {patientsAhead !== null
                 ? 'Patients Ahead'
-                : 'Window Bookings'}
-
+                : 'Bookings'}
             </p>
-
-            <p className="mt-1 text-base font-bold text-[#087f91]">
-
+            <p className="mt-1 text-base font-extrabold text-[#061822] tabular-nums">
               {patientsAhead !== null
                 ? patientsAhead
                 : slotPatientCount ?? '—'}
-
             </p>
-
           </div>
-
         </div>
 
 

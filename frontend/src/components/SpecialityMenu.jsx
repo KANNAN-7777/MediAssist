@@ -1,75 +1,59 @@
 import React from 'react'
 import { specialityData } from '../assets/assets'
 import { Link } from 'react-router-dom'
+import { motion } from 'motion/react'
+import { SparklesIcon } from '@heroicons/react/24/outline'
 
 const SpecialityMenu = () => {
   return (
-    <section
-      id="speciality"
-      className="py-12 sm:py-14"
-    >
+    <section id="speciality" className="py-12 sm:py-16">
 
-      {/* Section heading */}
-      <div className="text-center max-w-2xl mx-auto px-2">
-
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#e8f8fa] text-[#087f91] text-[11px] sm:text-xs font-semibold mb-3">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#19b7c8]" />
-          Medical Specialities
+      {/* Section Header */}
+      <div className="text-center max-w-2xl mx-auto px-4">
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#eefafc] border border-[#d2eef2] text-[#0d8a9d] text-xs font-semibold">
+          <SparklesIcon className="w-3.5 h-3.5 text-[#0d8a9d]" />
+          <span>Medical Specialties</span>
         </div>
 
-        <h2 className="text-2xl sm:text-3xl font-bold text-[#082b3a] tracking-tight">
-          Find the right specialist
+        <h2 className="mt-3 text-2xl sm:text-3xl font-bold text-[#061822] tracking-tight">
+          Find Care by Clinical Specialty
         </h2>
 
-        <p className="mt-2.5 text-[13px] sm:text-sm text-[#6c8188] leading-6">
-          Explore our medical specialities and connect with trusted doctors
-          for the care you need.
+        <p className="mt-2 text-xs sm:text-sm text-[#58717d] leading-relaxed">
+          Select a department to view verified doctors, real-time availability, and direct appointment slots.
         </p>
-
       </div>
 
-      {/* Speciality list */}
-      <div className="mt-8 sm:mt-9">
-
-        <div className="flex gap-3.5 sm:gap-5 overflow-x-auto pb-4 px-1 sm:px-2 sm:justify-center scrollbar-hide">
-
+      {/* Specialties Horizontal Carousel / Grid */}
+      <div className="mt-9">
+        <div className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 px-2 sm:px-4 sm:justify-center scrollbar-hide">
           {specialityData.map((item, index) => (
-
             <Link
               key={index}
               to={`/doctors/${item.speciality}`}
               onClick={() => window.scrollTo(0, 0)}
-              className="group flex-shrink-0 w-[105px] sm:w-[120px] flex flex-col items-center"
+              className="group flex-shrink-0 w-[112px] sm:w-[128px] flex flex-col items-center focus:outline-none"
             >
-
-              {/* Icon card */}
-              <div className="relative w-[84px] h-[84px] sm:w-[96px] sm:h-[96px] rounded-2xl bg-white border border-[#dceff2] shadow-[0_5px_18px_rgba(8,43,58,0.05)] flex items-center justify-center overflow-hidden transition-all duration-300 group-hover:-translate-y-1.5 group-hover:border-[#19b7c8]/40 group-hover:shadow-[0_14px_30px_rgba(8,127,145,0.12)]">
-
-                {/* Inner surface */}
-                <div className="absolute inset-2.5 rounded-xl bg-[#f2fbfc] transition-all duration-300 group-hover:bg-[#e5f8fa] group-hover:scale-[1.03]" />
-
-                {/* Soft highlight */}
-                <div className="absolute -top-5 -right-5 w-16 h-16 rounded-full bg-[#19b7c8]/5 blur-xl group-hover:bg-[#19b7c8]/10 transition-colors duration-300" />
-
+              <motion.div
+                whileHover={{ y: -5, scale: 1.03 }}
+                whileTap={{ scale: 0.97 }}
+                transition={{ type: "spring", stiffness: 400, damping: 25 }}
+                className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white border border-[#e2eaed] group-hover:border-[#0d8a9d] shadow-[0_2px_8px_rgba(8,35,48,0.04)] group-hover:shadow-[0_12px_24px_rgba(13,138,157,0.12)] flex items-center justify-center p-3 transition-colors duration-200"
+              >
+                <div className="absolute inset-1.5 rounded-xl bg-[#f8fafb] group-hover:bg-[#eefafc] transition-colors duration-200" />
                 <img
                   src={item.image}
                   alt={item.speciality}
-                  className="relative z-10 w-12 h-12 sm:w-14 sm:h-14 object-contain transition-transform duration-300 group-hover:scale-110"
+                  className="relative z-10 w-12 h-12 sm:w-14 sm:h-14 object-contain transition-transform duration-200 group-hover:scale-105"
                 />
+              </motion.div>
 
-              </div>
-
-              {/* Name */}
-              <p className="mt-3 text-[11px] sm:text-xs font-semibold text-[#082b3a] text-center leading-5 group-hover:text-[#087f91] transition-colors duration-200">
+              <p className="mt-3 text-xs font-semibold text-[#061822] text-center leading-snug group-hover:text-[#0d8a9d] transition-colors duration-200">
                 {item.speciality}
               </p>
-
             </Link>
-
           ))}
-
         </div>
-
       </div>
 
     </section>
