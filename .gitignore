@@ -1,0 +1,120 @@
+# ==============================================================================
+# MediAssist — Root Git Ignore Configuration
+# Professional Full-Stack MERN Architecture (Express 5 / React 19 / Vite / Node)
+# Single source of truth for repository hygiene & secret protection
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. Environment & Secrets (CONFIDENTIAL)
+# ------------------------------------------------------------------------------
+# Exclude all environment files across all subdirectories and deployment stages
+.env
+.env.*
+*.env
+**/.env
+**/.env.*
+**/*.env
+*.env.local
+*.env.development.local
+*.env.test.local
+*.env.production.local
+
+# Allow sanitized example environment files only (containing dummy placeholders)
+!.env.example
+!*.env.example
+!**/.env.example
+!**/*.env.example
+
+# Private cryptographic keys, certificates, credentials
+*.pem
+*.key
+*.cert
+*.crt
+*.pfx
+*.p12
+*.id_rsa
+*.id_ed25519
+
+# ------------------------------------------------------------------------------
+# 2. Dependency Directories
+# ------------------------------------------------------------------------------
+node_modules/
+**/node_modules/
+.pnp
+.pnp.js
+
+# ------------------------------------------------------------------------------
+# 3. Production Build & Distribution Outputs
+# ------------------------------------------------------------------------------
+dist/
+dist-ssr/
+build/
+out/
+**/dist/
+**/dist-ssr/
+**/build/
+
+# ------------------------------------------------------------------------------
+# 4. Temporary File Uploads & Local Buffers
+# ------------------------------------------------------------------------------
+# Multer temporary disk storage in backend (uploaded before Cloudinary sync)
+uploads/
+**/uploads/
+tmp/
+temp/
+
+# ------------------------------------------------------------------------------
+# 5. Diagnostic Logs & Debugging Artifacts
+# ------------------------------------------------------------------------------
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ------------------------------------------------------------------------------
+# 6. Test Coverage, Analysis & Bundler Caches
+# ------------------------------------------------------------------------------
+coverage/
+.nyc_output/
+.cache/
+.parcel-cache/
+.eslintcache
+.stylelintcache
+*.tsbuildinfo
+.vite/
+**/.vite/
+
+# ------------------------------------------------------------------------------
+# 7. Operating System Artifacts
+# ------------------------------------------------------------------------------
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+[Dd]esktop.ini
+
+# Linux
+*~
+
+# ------------------------------------------------------------------------------
+# 8. Editor & IDE Workspaces
+# ------------------------------------------------------------------------------
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
